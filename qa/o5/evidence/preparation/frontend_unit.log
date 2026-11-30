@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: query values are encoded and empty filters omitted
+ok 1 - query values are encoded and empty filters omitted
+  ---
+  duration_ms: 19.329101
+  type: 'test'
+  ...
+# Subtest: CUD uses JSON and exact verb
+ok 2 - CUD uses JSON and exact verb
+  ---
+  duration_ms: 0.560354
+  type: 'test'
+  ...
+# Subtest: SQL error code and message propagate
+ok 3 - SQL error code and message propagate
+  ---
+  duration_ms: 0.751272
+  type: 'test'
+  ...
+# Subtest: unavailable database does not create fallback data
+ok 4 - unavailable database does not create fallback data
+  ---
+  duration_ms: 0.456868
+  type: 'test'
+  ...
+# Subtest: invalid response body rejects
+ok 5 - invalid response body rejects
+  ---
+  duration_ms: 0.886766
+  type: 'test'
+  ...
+# Subtest: abort signal is passed and abort is not swallowed
+ok 6 - abort signal is passed and abort is not swallowed
+  ---
+  duration_ms: 0.480514
+  type: 'test'
+  ...
+# Subtest: VND formatting keeps exact big integers
+ok 7 - VND formatting keeps exact big integers
+  ---
+  duration_ms: 11.343143
+  type: 'test'
+  ...
+# Subtest: whole integer boundary and format validation
+ok 8 - whole integer boundary and format validation
+  ---
+  duration_ms: 0.344158
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 90.994924

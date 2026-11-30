@@ -1,0 +1,1 @@
+{"name":"@shopee/backend","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"node --env-file-if-exists=.env --watch src/server.js","start":"node --env-file-if-exists=.env src/server.js"},"dependencies":{"express":"4.21.2","mssql":"11.0.1"}}

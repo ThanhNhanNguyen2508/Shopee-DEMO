@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: valid CUD and exact parameter mapping
+ok 1 - valid CUD and exact parameter mapping
+  ---
+  duration_ms: 3.326811
+  type: 'test'
+  ...
+# Subtest: partial PATCH merges stored editable values
+ok 2 - partial PATCH merges stored editable values
+  ---
+  duration_ms: 0.510028
+  type: 'test'
+  ...
+# Subtest: invalid CRUD does not reach database
+ok 3 - invalid CRUD does not reach database
+  ---
+  duration_ms: 1.010381
+  type: 'test'
+  ...
+# Subtest: search maps all filters and preserves literal keyword
+ok 4 - search maps all filters and preserves literal keyword
+  ---
+  duration_ms: 0.186511
+  type: 'test'
+  ...
+# Subtest: invalid filters
+ok 5 - invalid filters
+  ---
+  duration_ms: 0.239952
+  type: 'test'
+  ...
+# Subtest: report UTC dates and threshold
+ok 6 - report UTC dates and threshold
+  ---
+  duration_ms: 0.614625
+  type: 'test'
+  ...
+# Subtest: invalid report dates and inputs
+ok 7 - invalid report dates and inputs
+  ---
+  duration_ms: 0.290357
+  type: 'test'
+  ...
+# Subtest: SQL errors map to safe HTTP responses
+ok 8 - SQL errors map to safe HTTP responses
+  ---
+  duration_ms: 0.207963
+  type: 'test'
+  ...
+# Subtest: money result guard avoids silently rounded driver values
+ok 9 - money result guard avoids silently rounded driver values
+  ---
+  duration_ms: 0.440814
+  type: 'test'
+  ...
+# Subtest: optional text clears and integer limits
+ok 10 - optional text clears and integer limits
+  ---
+  duration_ms: 0.412361
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 73.416554

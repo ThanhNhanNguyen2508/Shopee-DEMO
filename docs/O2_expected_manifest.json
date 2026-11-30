@@ -1,0 +1,759 @@
+{
+  "snapshot_utc": "2026-11-02T00:00:00",
+  "counts": {
+    "Account": 12,
+    "BuyerProfile": 7,
+    "SellerProfile": 6,
+    "Address": 12,
+    "Shop": 6,
+    "Category": 8,
+    "Product": 12,
+    "ProductVariant": 20,
+    "ProductImage": 18,
+    "Cart": 7,
+    "CartItem": 12,
+    "SalesOrder": 12,
+    "OrderItem": 22,
+    "PaymentAttempt": 16,
+    "Carrier": 5,
+    "ShopCarrier": 10,
+    "Shipment": 7,
+    "ShipmentEvent": 35,
+    "ShopVoucher": 6,
+    "Review": 8,
+    "ReturnRequest": 5,
+    "ReturnItem": 7
+  },
+  "orders": [
+    {
+      "order": 1,
+      "group": "DEMO-CHECKOUT-01-S1",
+      "buyer": 1,
+      "shop": 1,
+      "lines": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "mode": "PREPAID_ONLINE",
+      "voucher": 1,
+      "status": "DELIVERED",
+      "subtotal": 385000,
+      "fee": 15000,
+      "discount": 20000,
+      "payable": 380000,
+      "created": "2026-10-21T09:00:00"
+    },
+    {
+      "order": 2,
+      "group": "DEMO-CHECKOUT-01-S2",
+      "buyer": 1,
+      "shop": 2,
+      "lines": [
+        [
+          3,
+          1
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "mode": "COD",
+      "voucher": 2,
+      "status": "DELIVERED",
+      "subtotal": 500000,
+      "fee": 22000,
+      "discount": 35000,
+      "payable": 487000,
+      "created": "2026-10-21T09:00:00"
+    },
+    {
+      "order": 3,
+      "group": "DEMO-ORDER-03",
+      "buyer": 2,
+      "shop": 3,
+      "lines": [
+        [
+          5,
+          2
+        ],
+        [
+          6,
+          1
+        ]
+      ],
+      "mode": "PREPAID_ONLINE",
+      "voucher": 3,
+      "status": "DELIVERED",
+      "subtotal": 295000,
+      "fee": 18000,
+      "discount": 15000,
+      "payable": 298000,
+      "created": "2026-10-23T09:00:00"
+    },
+    {
+      "order": 4,
+      "group": "DEMO-ORDER-04",
+      "buyer": 3,
+      "shop": 4,
+      "lines": [
+        [
+          7,
+          4
+        ],
+        [
+          8,
+          2
+        ]
+      ],
+      "mode": "PREPAID_ONLINE",
+      "voucher": 4,
+      "status": "DELIVERED",
+      "subtotal": 310000,
+      "fee": 20000,
+      "discount": 10000,
+      "payable": 320000,
+      "created": "2026-10-24T09:00:00"
+    },
+    {
+      "order": 5,
+      "group": "DEMO-ORDER-05",
+      "buyer": 4,
+      "shop": 5,
+      "lines": [
+        [
+          9,
+          2
+        ],
+        [
+          10,
+          1
+        ]
+      ],
+      "mode": "COD",
+      "voucher": 5,
+      "status": "DELIVERED",
+      "subtotal": 335000,
+      "fee": 22000,
+      "discount": 25000,
+      "payable": 332000,
+      "created": "2026-10-25T09:00:00"
+    },
+    {
+      "order": 6,
+      "group": "DEMO-ORDER-06",
+      "buyer": 5,
+      "shop": 1,
+      "lines": [
+        [
+          1,
+          2
+        ]
+      ],
+      "mode": "PREPAID_ONLINE",
+      "voucher": 1,
+      "status": "DELIVERED",
+      "subtotal": 200000,
+      "fee": 15000,
+      "discount": 20000,
+      "payable": 195000,
+      "created": "2026-10-26T09:00:00"
+    },
+    {
+      "order": 7,
+      "group": "DEMO-ORDER-07",
+      "buyer": 6,
+      "shop": 2,
+      "lines": [
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          1
+        ]
+      ],
+      "mode": "COD",
+      "voucher": 2,
+      "status": "SHIPPED",
+      "subtotal": 730000,
+      "fee": 20000,
+      "discount": 35000,
+      "payable": 715000,
+      "created": "2026-10-27T09:00:00"
+    },
+    {
+      "order": 8,
+      "group": "DEMO-ORDER-08",
+      "buyer": 2,
+      "shop": 3,
+      "lines": [
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          2
+        ]
+      ],
+      "mode": "PREPAID_ONLINE",
+      "voucher": 3,
+      "status": "CREATED",
+      "subtotal": 365000,
+      "fee": 22000,
+      "discount": 15000,
+      "payable": 372000,
+      "created": "2026-10-28T09:00:00"
+    },
+    {
+      "order": 9,
+      "group": "DEMO-ORDER-09",
+      "buyer": 3,
+      "shop": 4,
+      "lines": [
+        [
+          7,
+          2
+        ],
+        [
+          8,
+          1
+        ]
+      ],
+      "mode": "PREPAID_ONLINE",
+      "voucher": 4,
+      "status": "CONFIRMED",
+      "subtotal": 155000,
+      "fee": 18000,
+      "discount": 7750,
+      "payable": 165250,
+      "created": "2026-10-29T09:00:00"
+    },
+    {
+      "order": 10,
+      "group": "DEMO-ORDER-10",
+      "buyer": 4,
+      "shop": 5,
+      "lines": [
+        [
+          9,
+          1
+        ],
+        [
+          10,
+          2
+        ]
+      ],
+      "mode": "COD",
+      "voucher": 5,
+      "status": "PROCESSING",
+      "subtotal": 310000,
+      "fee": 20000,
+      "discount": 25000,
+      "payable": 305000,
+      "created": "2026-10-30T09:00:00"
+    },
+    {
+      "order": 11,
+      "group": "DEMO-ORDER-11",
+      "buyer": 5,
+      "shop": 1,
+      "lines": [
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      "mode": "PREPAID_ONLINE",
+      "voucher": 1,
+      "status": "CANCELLED",
+      "subtotal": 185000,
+      "fee": 22000,
+      "discount": 20000,
+      "payable": 187000,
+      "created": "2026-10-31T09:00:00"
+    },
+    {
+      "order": 12,
+      "group": "DEMO-ORDER-12",
+      "buyer": 6,
+      "shop": 2,
+      "lines": [
+        [
+          4,
+          1
+        ]
+      ],
+      "mode": "PREPAID_ONLINE",
+      "voucher": null,
+      "status": "EXPIRED",
+      "subtotal": 90000,
+      "fee": 18000,
+      "discount": 0,
+      "payable": 108000,
+      "created": "2026-11-01T09:00:00"
+    }
+  ],
+  "variants": [
+    {
+      "sku": "DEMO-P01-A",
+      "product": 1,
+      "price": 100000,
+      "stock": 80,
+      "label": "Black / M",
+      "final_price": 115000,
+      "final_physical_stock": 75,
+      "final_reserved_stock": 0,
+      "final_available_stock": 75
+    },
+    {
+      "sku": "DEMO-P02-A",
+      "product": 2,
+      "price": 85000,
+      "stock": 60,
+      "label": "Natural",
+      "final_price": 85000,
+      "final_physical_stock": 59,
+      "final_reserved_stock": 0,
+      "final_available_stock": 59
+    },
+    {
+      "sku": "DEMO-P03-A",
+      "product": 3,
+      "price": 320000,
+      "stock": 50,
+      "label": "Black",
+      "final_price": 320000,
+      "final_physical_stock": 47,
+      "final_reserved_stock": 0,
+      "final_available_stock": 47
+    },
+    {
+      "sku": "DEMO-P04-A",
+      "product": 4,
+      "price": 90000,
+      "stock": 70,
+      "label": "1 metre",
+      "final_price": 90000,
+      "final_physical_stock": 67,
+      "final_reserved_stock": 0,
+      "final_available_stock": 67
+    },
+    {
+      "sku": "DEMO-P05-A",
+      "product": 5,
+      "price": 75000,
+      "stock": 45,
+      "label": "350 ml",
+      "final_price": 75000,
+      "final_physical_stock": 43,
+      "final_reserved_stock": 1,
+      "final_available_stock": 42
+    },
+    {
+      "sku": "DEMO-P06-A",
+      "product": 6,
+      "price": 145000,
+      "stock": 35,
+      "label": "Standard",
+      "final_price": 145000,
+      "final_physical_stock": 34,
+      "final_reserved_stock": 2,
+      "final_available_stock": 32
+    },
+    {
+      "sku": "DEMO-P07-A",
+      "product": 7,
+      "price": 45000,
+      "stock": 100,
+      "label": "Ruled",
+      "final_price": 45000,
+      "final_physical_stock": 96,
+      "final_reserved_stock": 2,
+      "final_available_stock": 94
+    },
+    {
+      "sku": "DEMO-P08-A",
+      "product": 8,
+      "price": 65000,
+      "stock": 70,
+      "label": "Pack of 6",
+      "final_price": 65000,
+      "final_physical_stock": 68,
+      "final_reserved_stock": 1,
+      "final_available_stock": 67
+    },
+    {
+      "sku": "DEMO-P09-A",
+      "product": 9,
+      "price": 120000,
+      "stock": 40,
+      "label": "Medium",
+      "final_price": 120000,
+      "final_physical_stock": 38,
+      "final_reserved_stock": 1,
+      "final_available_stock": 37
+    },
+    {
+      "sku": "DEMO-P10-A",
+      "product": 10,
+      "price": 95000,
+      "stock": 55,
+      "label": "750 ml",
+      "final_price": 95000,
+      "final_physical_stock": 54,
+      "final_reserved_stock": 2,
+      "final_available_stock": 52
+    },
+    {
+      "sku": "DEMO-P11-A",
+      "product": 11,
+      "price": 110000,
+      "stock": 20,
+      "label": "Standard",
+      "final_price": 110000,
+      "final_physical_stock": 20,
+      "final_reserved_stock": 0,
+      "final_available_stock": 20
+    },
+    {
+      "sku": "DEMO-P12-A",
+      "product": 12,
+      "price": 70000,
+      "stock": 12,
+      "label": "Grey",
+      "final_price": 70000,
+      "final_physical_stock": 12,
+      "final_reserved_stock": 0,
+      "final_available_stock": 12
+    },
+    {
+      "sku": "DEMO-P01-B",
+      "product": 1,
+      "price": 110000,
+      "stock": 30,
+      "label": "White / L",
+      "final_price": 110000,
+      "final_physical_stock": 30,
+      "final_reserved_stock": 0,
+      "final_available_stock": 30
+    },
+    {
+      "sku": "DEMO-P02-B",
+      "product": 2,
+      "price": 90000,
+      "stock": 5,
+      "label": "Black",
+      "final_price": 90000,
+      "final_physical_stock": 5,
+      "final_reserved_stock": 0,
+      "final_available_stock": 5
+    },
+    {
+      "sku": "DEMO-P03-B",
+      "product": 3,
+      "price": 330000,
+      "stock": 25,
+      "label": "White",
+      "final_price": 330000,
+      "final_physical_stock": 25,
+      "final_reserved_stock": 0,
+      "final_available_stock": 25
+    },
+    {
+      "sku": "DEMO-P04-B",
+      "product": 4,
+      "price": 130000,
+      "stock": 0,
+      "label": "2 metres",
+      "final_price": 130000,
+      "final_physical_stock": 0,
+      "final_reserved_stock": 0,
+      "final_available_stock": 0
+    },
+    {
+      "sku": "DEMO-P05-B",
+      "product": 5,
+      "price": 95000,
+      "stock": 18,
+      "label": "500 ml",
+      "final_price": 95000,
+      "final_physical_stock": 18,
+      "final_reserved_stock": 0,
+      "final_available_stock": 18
+    },
+    {
+      "sku": "DEMO-P07-B",
+      "product": 7,
+      "price": 48000,
+      "stock": 40,
+      "label": "Blank",
+      "final_price": 48000,
+      "final_physical_stock": 40,
+      "final_reserved_stock": 0,
+      "final_available_stock": 40
+    },
+    {
+      "sku": "DEMO-P09-B",
+      "product": 9,
+      "price": 150000,
+      "stock": 8,
+      "label": "Heavy",
+      "final_price": 150000,
+      "final_physical_stock": 8,
+      "final_reserved_stock": 0,
+      "final_available_stock": 8
+    },
+    {
+      "sku": "DEMO-P11-B",
+      "product": 11,
+      "price": 125000,
+      "stock": 15,
+      "label": "Foldable",
+      "final_price": 125000,
+      "final_physical_stock": 15,
+      "final_reserved_stock": 0,
+      "final_available_stock": 15
+    }
+  ],
+  "payments": [
+    {
+      "payment": 1,
+      "order": 1,
+      "method": "CARD",
+      "status": "FAILED",
+      "amount": 380000
+    },
+    {
+      "payment": 2,
+      "order": 1,
+      "method": "SHOPEEPAY",
+      "status": "SUCCESS",
+      "amount": 380000
+    },
+    {
+      "payment": 3,
+      "order": 2,
+      "method": "COD",
+      "status": "SUCCESS",
+      "amount": 487000
+    },
+    {
+      "payment": 4,
+      "order": 3,
+      "method": "NAPAS",
+      "status": "EXPIRED",
+      "amount": 298000
+    },
+    {
+      "payment": 5,
+      "order": 3,
+      "method": "BANK_TRANSFER",
+      "status": "SUCCESS",
+      "amount": 298000
+    },
+    {
+      "payment": 6,
+      "order": 4,
+      "method": "CARD",
+      "status": "FAILED",
+      "amount": 320000
+    },
+    {
+      "payment": 7,
+      "order": 4,
+      "method": "NAPAS",
+      "status": "SUCCESS",
+      "amount": 320000
+    },
+    {
+      "payment": 8,
+      "order": 5,
+      "method": "COD",
+      "status": "SUCCESS",
+      "amount": 332000
+    },
+    {
+      "payment": 9,
+      "order": 6,
+      "method": "CARD",
+      "status": "SUCCESS",
+      "amount": 195000
+    },
+    {
+      "payment": 10,
+      "order": 7,
+      "method": "COD",
+      "status": "PENDING",
+      "amount": 715000
+    },
+    {
+      "payment": 11,
+      "order": 8,
+      "method": "SHOPEEPAY",
+      "status": "EXPIRED",
+      "amount": 372000
+    },
+    {
+      "payment": 12,
+      "order": 8,
+      "method": "BANK_TRANSFER",
+      "status": "PENDING",
+      "amount": 372000
+    },
+    {
+      "payment": 13,
+      "order": 9,
+      "method": "CARD",
+      "status": "SUCCESS",
+      "amount": 165250
+    },
+    {
+      "payment": 14,
+      "order": 10,
+      "method": "COD",
+      "status": "PENDING",
+      "amount": 305000
+    },
+    {
+      "payment": 15,
+      "order": 11,
+      "method": "CARD",
+      "status": "FAILED",
+      "amount": 187000
+    },
+    {
+      "payment": 16,
+      "order": 12,
+      "method": "NAPAS",
+      "status": "EXPIRED",
+      "amount": 108000
+    }
+  ],
+  "reviews": [
+    {
+      "order": 1,
+      "product": "Cotton T-Shirt",
+      "rating": 5
+    },
+    {
+      "order": 1,
+      "product": "Canvas Tote Bag",
+      "rating": 4
+    },
+    {
+      "order": 2,
+      "product": "Wireless Mouse",
+      "rating": 5
+    },
+    {
+      "order": 2,
+      "product": "USB-C Cable",
+      "rating": 3
+    },
+    {
+      "order": 3,
+      "product": "Ceramic Mug",
+      "rating": 4
+    },
+    {
+      "order": 4,
+      "product": "A5 Notebook",
+      "rating": 5
+    },
+    {
+      "order": 5,
+      "product": "Resistance Band",
+      "rating": 4
+    },
+    {
+      "order": 6,
+      "product": "Cotton T-Shirt",
+      "rating": 3
+    }
+  ],
+  "returns": [
+    {
+      "order": 1,
+      "status": "COMPLETED",
+      "refund": 175000,
+      "lines": [
+        {
+          "line": 1,
+          "requested": 1,
+          "approved": 1
+        },
+        {
+          "line": 2,
+          "requested": 1,
+          "approved": 1
+        }
+      ]
+    },
+    {
+      "order": 1,
+      "status": "APPROVED",
+      "refund": 190000,
+      "lines": [
+        {
+          "line": 1,
+          "requested": 2,
+          "approved": 2
+        }
+      ]
+    },
+    {
+      "order": 2,
+      "status": "REJECTED",
+      "refund": 0,
+      "lines": [
+        {
+          "line": 1,
+          "requested": 1,
+          "approved": 0
+        },
+        {
+          "line": 2,
+          "requested": 1,
+          "approved": 0
+        }
+      ]
+    },
+    {
+      "order": 3,
+      "status": "REQUESTED",
+      "refund": 0,
+      "lines": [
+        {
+          "line": 1,
+          "requested": 1,
+          "approved": 0
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "status": "APPROVED",
+      "refund": 45000,
+      "lines": [
+        {
+          "line": 1,
+          "requested": 1,
+          "approved": 1
+        }
+      ]
+    }
+  ]
+}

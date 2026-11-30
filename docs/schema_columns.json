@@ -1,0 +1,196 @@
+{
+  "Account": [
+    "AccountID",
+    "Username",
+    "Email",
+    "Phone",
+    "PasswordHash",
+    "AccountStatus",
+    "IsAdmin",
+    "CreatedAt"
+  ],
+  "BuyerProfile": [
+    "AccountID",
+    "NotifyPreference",
+    "BuyingStatus",
+    "ActivatedAt"
+  ],
+  "SellerProfile": [
+    "AccountID",
+    "VerificationStatus",
+    "BusinessRegNo",
+    "SellerType",
+    "ActivatedAt"
+  ],
+  "Address": [
+    "AddressID",
+    "AccountID",
+    "ReceiverName",
+    "ReceiverPhone",
+    "StreetDetail",
+    "Ward",
+    "Province",
+    "IsDefault"
+  ],
+  "Shop": [
+    "ShopID",
+    "SellerAccountID",
+    "ShopName",
+    "Description",
+    "FollowerCount",
+    "ShopStatus",
+    "CreatedAt"
+  ],
+  "Category": [
+    "CategoryID",
+    "CategoryName",
+    "ParentCategoryID"
+  ],
+  "Product": [
+    "ProductID",
+    "ShopID",
+    "CategoryID",
+    "Title",
+    "Description",
+    "Brand",
+    "Condition",
+    "ListingStatus",
+    "CreatedAt"
+  ],
+  "ProductVariant": [
+    "VariantID",
+    "ProductID",
+    "VariantLabel",
+    "SKU",
+    "Color",
+    "Size",
+    "Price",
+    "PhysicalStock",
+    "ReservedStock"
+  ],
+  "ProductImage": [
+    "ProductID",
+    "ImageURL",
+    "IsCover"
+  ],
+  "ShopVoucher": [
+    "VoucherID",
+    "ShopID",
+    "Code",
+    "DiscountType",
+    "DiscountValue",
+    "MinSpend",
+    "MaxDiscount",
+    "StartAt",
+    "EndAt",
+    "UsageLimit"
+  ],
+  "Cart": [
+    "CartID",
+    "BuyerAccountID",
+    "CreatedAt",
+    "UpdatedAt"
+  ],
+  "CartItem": [
+    "CartID",
+    "VariantID",
+    "Quantity"
+  ],
+  "SalesOrder": [
+    "OrderID",
+    "BuyerAccountID",
+    "ShopID",
+    "VoucherID",
+    "CreatedAt",
+    "OrderStatus",
+    "DeliveryGroupCode",
+    "PaymentMode",
+    "RecipientNameSnapshot",
+    "RecipientPhoneSnapshot",
+    "StreetSnapshot",
+    "WardSnapshot",
+    "ProvinceSnapshot",
+    "ShippingFeeSnapshot",
+    "ShopVoucherDiscountSnapshot"
+  ],
+  "OrderItem": [
+    "OrderID",
+    "LineNo",
+    "VariantID",
+    "Quantity",
+    "ProductNameSnapshot",
+    "VariantLabelSnapshot",
+    "UnitPriceSnapshot"
+  ],
+  "PaymentAttempt": [
+    "PaymentID",
+    "OrderID",
+    "Method",
+    "Amount",
+    "Status",
+    "CreatedAt",
+    "ExpiresAt",
+    "ConfirmedAt",
+    "GatewayRef",
+    "FailureReason"
+  ],
+  "Carrier": [
+    "CarrierID",
+    "CarrierName",
+    "HotlinePhone",
+    "TrackingURL",
+    "SupportsCOD",
+    "Status"
+  ],
+  "ShopCarrier": [
+    "ShopID",
+    "CarrierID",
+    "EnabledAt",
+    "IsEnabled"
+  ],
+  "Shipment": [
+    "ShipmentID",
+    "OrderID",
+    "CarrierID",
+    "TrackingNo",
+    "CarrierFee",
+    "WeightGrams",
+    "ShipByDate",
+    "CreatedAt",
+    "CollectedAt",
+    "DeliveredAt",
+    "CurrentStatus"
+  ],
+  "ShipmentEvent": [
+    "ShipmentID",
+    "EventNo",
+    "EventTime",
+    "EventStatus",
+    "Location",
+    "Note"
+  ],
+  "Review": [
+    "ReviewID",
+    "OrderID",
+    "ProductID",
+    "BuyerAccountID",
+    "Rating",
+    "Comment",
+    "CreatedAt"
+  ],
+  "ReturnRequest": [
+    "ReturnID",
+    "OrderID",
+    "Reason",
+    "Status",
+    "RequestedAt",
+    "RefundAmount"
+  ],
+  "ReturnItem": [
+    "ReturnID",
+    "OrderID",
+    "LineNo",
+    "RequestedQty",
+    "ApprovedQty"
+  ]
+}

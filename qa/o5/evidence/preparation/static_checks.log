@@ -1,0 +1,4 @@
+PASS: 98 baseline files SHA-256 unchanged
+PASS: reference manifest row counts, 12 amounts, 20 stocks, 16 payments, 7 return lines, gross total
+PASS: smoke script has PASS assertions tagged R01–R17 (source coverage only)
+PASS: all five graded procedure names mapped; no direct table writes in adapter (static)

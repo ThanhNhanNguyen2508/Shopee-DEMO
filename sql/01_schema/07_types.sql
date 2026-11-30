@@ -1,0 +1,8 @@
+CREATE TYPE dbo.OrderLineInput AS TABLE (VariantID INT NOT NULL PRIMARY KEY, Quantity INT NOT NULL CHECK (Quantity>0));
+GO
+CREATE TYPE dbo.ProductImageInput AS TABLE (ImageURL NVARCHAR(400) NOT NULL PRIMARY KEY, IsCover BIT NOT NULL);
+GO
+CREATE TYPE dbo.ReturnLineInput AS TABLE (LineNo INT NOT NULL PRIMARY KEY, RequestedQty INT NOT NULL CHECK (RequestedQty>0));
+GO
+CREATE TYPE dbo.ReturnApprovalInput AS TABLE (LineNo INT NOT NULL PRIMARY KEY, ApprovedQty INT NOT NULL CHECK (ApprovedQty>=0));
+GO

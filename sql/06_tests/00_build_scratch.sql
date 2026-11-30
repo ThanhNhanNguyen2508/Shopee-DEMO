@@ -1,0 +1,1466 @@
+:ON ERROR EXIT
+-- Generated from the modular source files. Run in SSMS SQLCMD Mode or sqlcmd -b.
+
+-- ===== sql/00_database.sql =====
+USE master;
+GO
+IF DB_ID(N'ShopeeDB_O1_Test') IS NULL
+    EXEC(N'CREATE DATABASE ShopeeDB_O1_Test COLLATE Latin1_General_100_CI_AS_SC');
+GO
+USE ShopeeDB_O1_Test;
+GO
+-- Build into an empty database only. Never drop an existing database.
+IF EXISTS (SELECT 1 FROM sys.tables WHERE is_ms_shipped=0)
+    THROW 50000, 'ShopeeDB_O1_Test is not empty. Use a clean database for the O1 build.', 1;
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET ARITHABORT ON;
+SET NUMERIC_ROUNDABORT OFF;
+GO
+
+-- ===== sql/01_schema/01_accounts.sql =====
+CREATE TABLE dbo.Account (
+    AccountID INT IDENTITY(1,1) NOT NULL,
+    Username NVARCHAR(80) NOT NULL,
+    Email NVARCHAR(254) NULL,
+    Phone VARCHAR(16) NOT NULL,
+    PasswordHash NVARCHAR(255) NOT NULL,
+    AccountStatus VARCHAR(16) NOT NULL,
+    IsAdmin BIT NOT NULL,
+    CreatedAt DATETIME2(3) NOT NULL,
+    CONSTRAINT PK_Account PRIMARY KEY (AccountID),
+    CONSTRAINT UQ_Account_Username UNIQUE (Username),
+    CONSTRAINT UQ_Account_Phone UNIQUE (Phone),
+    CONSTRAINT CK_Account_Status CHECK (AccountStatus IN ('ACTIVE','SUSPENDED')),
+    CONSTRAINT CK_Account_Phone CHECK (LEN(Phone) BETWEEN 8 AND 16 AND (CASE WHEN LEFT(Phone,1)='+' THEN SUBSTRING(Phone,2,16) ELSE Phone END) COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9]%' AND LEN(REPLACE(Phone,'+','')) BETWEEN 8 AND 15),
+    CONSTRAINT CK_Account_Email CHECK (Email IS NULL OR (Email LIKE '%_@_%._%' AND Email NOT LIKE '% %' AND LEN(Email)-LEN(REPLACE(Email,'@',''))=1)),
+    CONSTRAINT CK_Account_Required CHECK (LEN(LTRIM(RTRIM(Username)))>0 AND LEN(LTRIM(RTRIM(PasswordHash)))>0)
+);
+GO
+CREATE UNIQUE INDEX UX_Account_Email ON dbo.Account(Email) WHERE Email IS NOT NULL;
+GO
+CREATE TABLE dbo.BuyerProfile (
+    AccountID INT NOT NULL,
+    NotifyPreference VARCHAR(24) NOT NULL,
+    BuyingStatus VARCHAR(16) NOT NULL,
+    ActivatedAt DATETIME2(3) NOT NULL,
+    CONSTRAINT PK_BuyerProfile PRIMARY KEY (AccountID),
+    CONSTRAINT FK_BuyerProfile_AccountID FOREIGN KEY (AccountID) REFERENCES dbo.Account (AccountID),
+    CONSTRAINT CK_BuyerProfile_Notify CHECK (NotifyPreference IN ('IN_APP','IN_APP_AND_EMAIL')),
+    CONSTRAINT CK_BuyerProfile_Status CHECK (BuyingStatus IN ('ACTIVE','SUSPENDED'))
+);
+GO
+CREATE TABLE dbo.SellerProfile (
+    AccountID INT NOT NULL,
+    VerificationStatus VARCHAR(16) NOT NULL,
+    BusinessRegNo NVARCHAR(80) NULL,
+    SellerType VARCHAR(16) NOT NULL,
+    ActivatedAt DATETIME2(3) NOT NULL,
+    CONSTRAINT PK_SellerProfile PRIMARY KEY (AccountID),
+    CONSTRAINT FK_SellerProfile_AccountID FOREIGN KEY (AccountID) REFERENCES dbo.Account (AccountID),
+    CONSTRAINT CK_SellerProfile_Verification CHECK (VerificationStatus IN ('PENDING','VERIFIED','REJECTED')),
+    CONSTRAINT CK_SellerProfile_Type CHECK (SellerType IN ('INDIVIDUAL','BUSINESS'))
+);
+GO
+CREATE TABLE dbo.Address (
+    AddressID INT IDENTITY(1,1) NOT NULL,
+    AccountID INT NOT NULL,
+    ReceiverName NVARCHAR(120) NOT NULL,
+    ReceiverPhone VARCHAR(16) NOT NULL,
+    StreetDetail NVARCHAR(250) NOT NULL,
+    Ward NVARCHAR(120) NOT NULL,
+    Province NVARCHAR(120) NOT NULL,
+    IsDefault BIT NOT NULL,
+    CONSTRAINT PK_Address PRIMARY KEY (AddressID),
+    CONSTRAINT FK_Address_AccountID FOREIGN KEY (AccountID) REFERENCES dbo.Account (AccountID),
+    CONSTRAINT CK_Address_Phone CHECK (LEN(ReceiverPhone) BETWEEN 8 AND 16 AND (CASE WHEN LEFT(ReceiverPhone,1)='+' THEN SUBSTRING(ReceiverPhone,2,16) ELSE ReceiverPhone END) COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9]%' AND LEN(REPLACE(ReceiverPhone,'+','')) BETWEEN 8 AND 15),
+    CONSTRAINT CK_Address_Required CHECK (LEN(LTRIM(RTRIM(ReceiverName)))>0 AND LEN(LTRIM(RTRIM(StreetDetail)))>0 AND LEN(LTRIM(RTRIM(Ward)))>0 AND LEN(LTRIM(RTRIM(Province)))>0)
+);
+GO
+CREATE UNIQUE INDEX UX_Address_Default ON dbo.Address(AccountID) WHERE IsDefault=1;
+CREATE INDEX IX_Address_Account ON dbo.Address(AccountID);
+GO
+
+-- ===== sql/01_schema/02_catalogue.sql =====
+CREATE TABLE dbo.Shop (
+    ShopID INT IDENTITY(1,1) NOT NULL,
+    SellerAccountID INT NOT NULL,
+    ShopName NVARCHAR(150) NOT NULL,
+    Description NVARCHAR(MAX) NULL,
+    FollowerCount INT NOT NULL,
+    ShopStatus VARCHAR(16) NOT NULL,
+    CreatedAt DATETIME2(3) NOT NULL,
+    CONSTRAINT PK_Shop PRIMARY KEY (ShopID),
+    CONSTRAINT FK_Shop_SellerAccountID FOREIGN KEY (SellerAccountID) REFERENCES dbo.SellerProfile (AccountID),
+    CONSTRAINT UQ_Shop_Seller UNIQUE (SellerAccountID),
+    CONSTRAINT CK_Shop_Followers CHECK (FollowerCount>=0),
+    CONSTRAINT CK_Shop_Status CHECK (ShopStatus IN ('SETUP','ACTIVE','SUSPENDED','CLOSED')),
+    CONSTRAINT CK_Shop_Name CHECK (LEN(LTRIM(RTRIM(ShopName)))>0)
+);
+GO
+CREATE TABLE dbo.Category (
+    CategoryID INT IDENTITY(1,1) NOT NULL,
+    CategoryName NVARCHAR(150) NOT NULL,
+    ParentCategoryID INT NULL,
+    CONSTRAINT PK_Category PRIMARY KEY (CategoryID),
+    CONSTRAINT FK_Category_ParentCategoryID FOREIGN KEY (ParentCategoryID) REFERENCES dbo.Category (CategoryID),
+    CONSTRAINT CK_Category_NotSelf CHECK (ParentCategoryID IS NULL OR ParentCategoryID<>CategoryID),
+    CONSTRAINT CK_Category_Name CHECK (LEN(LTRIM(RTRIM(CategoryName)))>0)
+);
+GO
+CREATE TABLE dbo.Product (
+    ProductID INT IDENTITY(1,1) NOT NULL,
+    ShopID INT NOT NULL,
+    CategoryID INT NOT NULL,
+    Title NVARCHAR(200) NOT NULL,
+    Description NVARCHAR(MAX) NOT NULL,
+    Brand NVARCHAR(100) NULL,
+    [Condition] VARCHAR(8) NOT NULL,
+    ListingStatus VARCHAR(16) NOT NULL,
+    CreatedAt DATETIME2(3) NOT NULL,
+    CONSTRAINT PK_Product PRIMARY KEY (ProductID),
+    CONSTRAINT FK_Product_ShopID FOREIGN KEY (ShopID) REFERENCES dbo.Shop (ShopID),
+    CONSTRAINT FK_Product_CategoryID FOREIGN KEY (CategoryID) REFERENCES dbo.Category (CategoryID),
+    CONSTRAINT CK_Product_Condition CHECK ([Condition] IN ('NEW','USED')),
+    CONSTRAINT CK_Product_Status CHECK (ListingStatus IN ('DRAFT','ACTIVE','INACTIVE')),
+    CONSTRAINT CK_Product_Title CHECK (LEN(LTRIM(RTRIM(Title)))>0)
+);
+GO
+CREATE TABLE dbo.ProductVariant (
+    VariantID INT IDENTITY(1,1) NOT NULL,
+    ProductID INT NOT NULL,
+    VariantLabel NVARCHAR(120) NOT NULL,
+    SKU NVARCHAR(80) NOT NULL,
+    Color NVARCHAR(80) NULL,
+    Size NVARCHAR(80) NULL,
+    Price DECIMAL(19,0) NOT NULL,
+    PhysicalStock INT NOT NULL,
+    ReservedStock INT NOT NULL CONSTRAINT DF_ProductVariant_Reserved DEFAULT (0),
+    CONSTRAINT PK_ProductVariant PRIMARY KEY (VariantID),
+    CONSTRAINT FK_ProductVariant_ProductID FOREIGN KEY (ProductID) REFERENCES dbo.Product (ProductID),
+    CONSTRAINT CK_ProductVariant_Price CHECK (Price>0),
+    CONSTRAINT CK_ProductVariant_Stock CHECK (PhysicalStock>=0 AND ReservedStock>=0 AND ReservedStock<=PhysicalStock),
+    CONSTRAINT CK_ProductVariant_Required CHECK (LEN(LTRIM(RTRIM(SKU)))>0 AND LEN(LTRIM(RTRIM(VariantLabel)))>0)
+);
+GO
+CREATE TABLE dbo.ProductImage (
+    ProductID INT NOT NULL,
+    ImageURL NVARCHAR(400) NOT NULL,
+    IsCover BIT NOT NULL,
+    CONSTRAINT PK_ProductImage PRIMARY KEY (ProductID, ImageURL),
+    CONSTRAINT FK_ProductImage_ProductID FOREIGN KEY (ProductID) REFERENCES dbo.Product (ProductID),
+    CONSTRAINT CK_ProductImage_URL CHECK (LEN(LTRIM(RTRIM(ImageURL)))>0)
+);
+GO
+CREATE UNIQUE INDEX UX_ProductImage_Cover ON dbo.ProductImage(ProductID) WHERE IsCover=1;
+CREATE INDEX IX_Category_Parent ON dbo.Category(ParentCategoryID);
+CREATE INDEX IX_Product_Shop ON dbo.Product(ShopID,ProductID);
+CREATE INDEX IX_Product_Category ON dbo.Product(CategoryID);
+CREATE INDEX IX_ProductVariant_ProductSKU ON dbo.ProductVariant(ProductID,SKU);
+GO
+
+-- ===== sql/01_schema/03_voucher_dependency.sql =====
+CREATE TABLE dbo.ShopVoucher (
+    VoucherID INT IDENTITY(1,1) NOT NULL,
+    ShopID INT NOT NULL,
+    Code NVARCHAR(60) NOT NULL,
+    DiscountType VARCHAR(8) NOT NULL,
+    DiscountValue DECIMAL(19,4) NOT NULL,
+    MinSpend DECIMAL(19,0) NOT NULL,
+    MaxDiscount DECIMAL(19,0) NOT NULL,
+    StartAt DATETIME2(3) NOT NULL,
+    EndAt DATETIME2(3) NOT NULL,
+    UsageLimit INT NOT NULL,
+    CONSTRAINT PK_ShopVoucher PRIMARY KEY (VoucherID),
+    CONSTRAINT FK_ShopVoucher_ShopID FOREIGN KEY (ShopID) REFERENCES dbo.Shop (ShopID),
+    CONSTRAINT UQ_ShopVoucher_ShopCode UNIQUE (ShopID, Code),
+    CONSTRAINT CK_ShopVoucher_Discount CHECK (DiscountValue>0 AND ((DiscountType='PERCENT' AND DiscountValue<=100) OR (DiscountType='FIXED' AND DiscountValue=ROUND(DiscountValue,0)))),
+    CONSTRAINT CK_ShopVoucher_Limits CHECK (MinSpend>=0 AND MaxDiscount>=0 AND UsageLimit>0),
+    CONSTRAINT CK_ShopVoucher_Period CHECK (StartAt<EndAt),
+    CONSTRAINT CK_ShopVoucher_Code CHECK (LEN(LTRIM(RTRIM(Code)))>0)
+);
+GO
+
+-- ===== sql/01_schema/04_purchasing.sql =====
+CREATE TABLE dbo.Cart (
+    CartID INT IDENTITY(1,1) NOT NULL,
+    BuyerAccountID INT NOT NULL,
+    CreatedAt DATETIME2(3) NOT NULL,
+    UpdatedAt DATETIME2(3) NOT NULL,
+    CONSTRAINT PK_Cart PRIMARY KEY (CartID),
+    CONSTRAINT FK_Cart_BuyerAccountID FOREIGN KEY (BuyerAccountID) REFERENCES dbo.BuyerProfile (AccountID),
+    CONSTRAINT UQ_Cart_Buyer UNIQUE (BuyerAccountID),
+    CONSTRAINT CK_Cart_Time CHECK (CreatedAt<=UpdatedAt)
+);
+GO
+CREATE TABLE dbo.CartItem (
+    CartID INT NOT NULL,
+    VariantID INT NOT NULL,
+    Quantity INT NOT NULL,
+    CONSTRAINT PK_CartItem PRIMARY KEY (CartID, VariantID),
+    CONSTRAINT FK_CartItem_CartID FOREIGN KEY (CartID) REFERENCES dbo.Cart (CartID),
+    CONSTRAINT FK_CartItem_VariantID FOREIGN KEY (VariantID) REFERENCES dbo.ProductVariant (VariantID),
+    CONSTRAINT CK_CartItem_Qty CHECK (Quantity>0)
+);
+GO
+CREATE TABLE dbo.SalesOrder (
+    OrderID INT IDENTITY(1,1) NOT NULL,
+    BuyerAccountID INT NOT NULL,
+    ShopID INT NOT NULL,
+    VoucherID INT NULL,
+    CreatedAt DATETIME2(3) NOT NULL,
+    OrderStatus VARCHAR(16) NOT NULL,
+    DeliveryGroupCode NVARCHAR(80) NOT NULL,
+    PaymentMode VARCHAR(16) NOT NULL,
+    RecipientNameSnapshot NVARCHAR(120) NOT NULL,
+    RecipientPhoneSnapshot VARCHAR(16) NOT NULL,
+    StreetSnapshot NVARCHAR(250) NOT NULL,
+    WardSnapshot NVARCHAR(120) NOT NULL,
+    ProvinceSnapshot NVARCHAR(120) NOT NULL,
+    ShippingFeeSnapshot DECIMAL(19,0) NOT NULL,
+    ShopVoucherDiscountSnapshot DECIMAL(19,0) NOT NULL,
+    CONSTRAINT PK_SalesOrder PRIMARY KEY (OrderID),
+    CONSTRAINT FK_SalesOrder_BuyerAccountID FOREIGN KEY (BuyerAccountID) REFERENCES dbo.BuyerProfile (AccountID),
+    CONSTRAINT FK_SalesOrder_ShopID FOREIGN KEY (ShopID) REFERENCES dbo.Shop (ShopID),
+    CONSTRAINT FK_SalesOrder_VoucherID FOREIGN KEY (VoucherID) REFERENCES dbo.ShopVoucher (VoucherID),
+    CONSTRAINT CK_SalesOrder_Status CHECK (OrderStatus IN ('CREATED','CONFIRMED','PROCESSING','SHIPPED','DELIVERED','CANCELLED','EXPIRED')),
+    CONSTRAINT CK_SalesOrder_Mode CHECK (PaymentMode IN ('PREPAID_ONLINE','COD')),
+    CONSTRAINT CK_SalesOrder_Fees CHECK (ShippingFeeSnapshot>=0 AND ShopVoucherDiscountSnapshot>=0 AND (VoucherID IS NOT NULL OR ShopVoucherDiscountSnapshot=0)),
+    CONSTRAINT CK_SalesOrder_Phone CHECK (LEN(RecipientPhoneSnapshot) BETWEEN 8 AND 16 AND (CASE WHEN LEFT(RecipientPhoneSnapshot,1)='+' THEN SUBSTRING(RecipientPhoneSnapshot,2,16) ELSE RecipientPhoneSnapshot END) COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9]%' AND LEN(REPLACE(RecipientPhoneSnapshot,'+','')) BETWEEN 8 AND 15),
+    CONSTRAINT CK_SalesOrder_Required CHECK (LEN(LTRIM(RTRIM(DeliveryGroupCode)))>0 AND LEN(LTRIM(RTRIM(RecipientNameSnapshot)))>0 AND LEN(LTRIM(RTRIM(StreetSnapshot)))>0 AND LEN(LTRIM(RTRIM(WardSnapshot)))>0 AND LEN(LTRIM(RTRIM(ProvinceSnapshot)))>0)
+);
+GO
+CREATE TABLE dbo.OrderItem (
+    OrderID INT NOT NULL,
+    LineNo INT NOT NULL,
+    VariantID INT NOT NULL,
+    Quantity INT NOT NULL,
+    ProductNameSnapshot NVARCHAR(200) NOT NULL,
+    VariantLabelSnapshot NVARCHAR(120) NOT NULL,
+    UnitPriceSnapshot DECIMAL(19,0) NOT NULL,
+    CONSTRAINT PK_OrderItem PRIMARY KEY (OrderID, LineNo),
+    CONSTRAINT FK_OrderItem_OrderID FOREIGN KEY (OrderID) REFERENCES dbo.SalesOrder (OrderID),
+    CONSTRAINT FK_OrderItem_VariantID FOREIGN KEY (VariantID) REFERENCES dbo.ProductVariant (VariantID),
+    CONSTRAINT CK_OrderItem_Quantity CHECK (LineNo>0 AND Quantity>0 AND UnitPriceSnapshot>0),
+    CONSTRAINT CK_OrderItem_Required CHECK (LEN(LTRIM(RTRIM(ProductNameSnapshot)))>0 AND LEN(LTRIM(RTRIM(VariantLabelSnapshot)))>0)
+);
+GO
+CREATE INDEX IX_SalesOrder_Buyer ON dbo.SalesOrder(BuyerAccountID);
+CREATE INDEX IX_SalesOrder_Shop ON dbo.SalesOrder(ShopID,OrderStatus);
+CREATE INDEX IX_SalesOrder_Voucher ON dbo.SalesOrder(VoucherID,OrderStatus);
+CREATE INDEX IX_OrderItem_Variant ON dbo.OrderItem(VariantID);
+CREATE INDEX IX_CartItem_Variant ON dbo.CartItem(VariantID);
+GO
+
+-- ===== sql/01_schema/05_payment_delivery.sql =====
+CREATE TABLE dbo.PaymentAttempt (
+    PaymentID INT IDENTITY(1,1) NOT NULL,
+    OrderID INT NOT NULL,
+    Method VARCHAR(20) NOT NULL,
+    Amount DECIMAL(19,0) NOT NULL,
+    Status VARCHAR(16) NOT NULL,
+    CreatedAt DATETIME2(3) NOT NULL,
+    ExpiresAt DATETIME2(3) NULL,
+    ConfirmedAt DATETIME2(3) NULL,
+    GatewayRef NVARCHAR(120) NULL,
+    FailureReason NVARCHAR(250) NULL,
+    CONSTRAINT PK_PaymentAttempt PRIMARY KEY (PaymentID),
+    CONSTRAINT FK_PaymentAttempt_OrderID FOREIGN KEY (OrderID) REFERENCES dbo.SalesOrder (OrderID),
+    CONSTRAINT CK_PaymentAttempt_Method CHECK (Method IN ('SHOPEEPAY','CARD','NAPAS','BANK_TRANSFER','COD')),
+    CONSTRAINT CK_PaymentAttempt_Status CHECK (Status IN ('PENDING','SUCCESS','FAILED','EXPIRED')),
+    CONSTRAINT CK_PaymentAttempt_Amount CHECK (Amount>=0),
+    CONSTRAINT CK_PaymentAttempt_Expiry CHECK ((Method='COD' OR ExpiresAt IS NOT NULL) AND (ExpiresAt IS NULL OR ExpiresAt>CreatedAt)),
+    CONSTRAINT CK_PaymentAttempt_Confirmation CHECK ((Status='SUCCESS' AND ConfirmedAt IS NOT NULL AND ConfirmedAt>=CreatedAt AND (ExpiresAt IS NULL OR ConfirmedAt<=ExpiresAt)) OR (Status<>'SUCCESS' AND ConfirmedAt IS NULL))
+);
+GO
+CREATE UNIQUE INDEX UX_PaymentAttempt_Success ON dbo.PaymentAttempt(OrderID) WHERE Status='SUCCESS';
+CREATE INDEX IX_PaymentAttempt_Order ON dbo.PaymentAttempt(OrderID,Status);
+GO
+CREATE TABLE dbo.Carrier (
+    CarrierID INT IDENTITY(1,1) NOT NULL,
+    CarrierName NVARCHAR(120) NOT NULL,
+    HotlinePhone VARCHAR(16) NOT NULL,
+    TrackingURL NVARCHAR(400) NOT NULL,
+    SupportsCOD BIT NOT NULL,
+    Status VARCHAR(16) NOT NULL,
+    CONSTRAINT PK_Carrier PRIMARY KEY (CarrierID),
+    CONSTRAINT UQ_Carrier_Name UNIQUE (CarrierName),
+    CONSTRAINT CK_Carrier_Phone CHECK (LEN(HotlinePhone) BETWEEN 8 AND 16 AND (CASE WHEN LEFT(HotlinePhone,1)='+' THEN SUBSTRING(HotlinePhone,2,16) ELSE HotlinePhone END) COLLATE Latin1_General_100_BIN2 NOT LIKE '%[^0-9]%' AND LEN(REPLACE(HotlinePhone,'+','')) BETWEEN 8 AND 15),
+    CONSTRAINT CK_Carrier_Status CHECK (Status IN ('ACTIVE','INACTIVE')),
+    CONSTRAINT CK_Carrier_Required CHECK (LEN(LTRIM(RTRIM(CarrierName)))>0 AND LEN(LTRIM(RTRIM(TrackingURL)))>0)
+);
+GO
+CREATE TABLE dbo.ShopCarrier (
+    ShopID INT NOT NULL,
+    CarrierID INT NOT NULL,
+    EnabledAt DATETIME2(3) NOT NULL,
+    IsEnabled BIT NOT NULL,
+    CONSTRAINT PK_ShopCarrier PRIMARY KEY (ShopID, CarrierID),
+    CONSTRAINT FK_ShopCarrier_ShopID FOREIGN KEY (ShopID) REFERENCES dbo.Shop (ShopID),
+    CONSTRAINT FK_ShopCarrier_CarrierID FOREIGN KEY (CarrierID) REFERENCES dbo.Carrier (CarrierID)
+);
+GO
+CREATE TABLE dbo.Shipment (
+    ShipmentID INT IDENTITY(1,1) NOT NULL,
+    OrderID INT NOT NULL,
+    CarrierID INT NOT NULL,
+    TrackingNo NVARCHAR(100) NOT NULL,
+    CarrierFee DECIMAL(19,0) NOT NULL,
+    WeightGrams INT NOT NULL,
+    ShipByDate DATE NOT NULL,
+    CreatedAt DATETIME2(3) NOT NULL,
+    CollectedAt DATETIME2(3) NULL,
+    DeliveredAt DATETIME2(3) NULL,
+    CurrentStatus VARCHAR(20) NOT NULL CONSTRAINT DF_Shipment_CurrentStatus DEFAULT ('CREATED'),
+    CONSTRAINT PK_Shipment PRIMARY KEY (ShipmentID),
+    CONSTRAINT FK_Shipment_OrderID FOREIGN KEY (OrderID) REFERENCES dbo.SalesOrder (OrderID),
+    CONSTRAINT FK_Shipment_CarrierID FOREIGN KEY (CarrierID) REFERENCES dbo.Carrier (CarrierID),
+    CONSTRAINT UQ_Shipment_Order UNIQUE (OrderID),
+    CONSTRAINT UQ_Shipment_Tracking UNIQUE (TrackingNo),
+    CONSTRAINT CK_Shipment_Amounts CHECK (CarrierFee>=0 AND WeightGrams>0),
+    CONSTRAINT CK_Shipment_Chronology CHECK ((CollectedAt IS NULL OR CollectedAt>=CreatedAt) AND (DeliveredAt IS NULL OR (CollectedAt IS NOT NULL AND DeliveredAt>=CollectedAt))),
+    CONSTRAINT CK_Shipment_Status CHECK (CurrentStatus IN ('CREATED','COLLECTED','AT_HUB','OUT_FOR_DELIVERY','DELIVERY_FAILED','DELIVERED','RETURNING','LOST')),
+    CONSTRAINT CK_Shipment_Tracking CHECK (LEN(LTRIM(RTRIM(TrackingNo)))>0)
+);
+GO
+CREATE TABLE dbo.ShipmentEvent (
+    ShipmentID INT NOT NULL,
+    EventNo INT NOT NULL,
+    EventTime DATETIME2(3) NOT NULL,
+    EventStatus VARCHAR(20) NOT NULL,
+    Location NVARCHAR(200) NULL,
+    Note NVARCHAR(500) NULL,
+    CONSTRAINT PK_ShipmentEvent PRIMARY KEY (ShipmentID, EventNo),
+    CONSTRAINT FK_ShipmentEvent_ShipmentID FOREIGN KEY (ShipmentID) REFERENCES dbo.Shipment (ShipmentID),
+    CONSTRAINT CK_ShipmentEvent_Number CHECK (EventNo>0),
+    CONSTRAINT CK_ShipmentEvent_Status CHECK (EventStatus IN ('CREATED','COLLECTED','AT_HUB','OUT_FOR_DELIVERY','DELIVERY_FAILED','DELIVERED','RETURNING','LOST'))
+);
+GO
+CREATE INDEX IX_ShopCarrier_Carrier ON dbo.ShopCarrier(CarrierID,ShopID);
+GO
+
+-- ===== sql/01_schema/06_after_sales.sql =====
+CREATE TABLE dbo.Review (
+    ReviewID INT IDENTITY(1,1) NOT NULL,
+    OrderID INT NOT NULL,
+    ProductID INT NOT NULL,
+    BuyerAccountID INT NOT NULL,
+    Rating INT NOT NULL,
+    Comment NVARCHAR(2000) NULL,
+    CreatedAt DATETIME2(3) NOT NULL,
+    CONSTRAINT PK_Review PRIMARY KEY (ReviewID),
+    CONSTRAINT FK_Review_OrderID FOREIGN KEY (OrderID) REFERENCES dbo.SalesOrder (OrderID),
+    CONSTRAINT FK_Review_ProductID FOREIGN KEY (ProductID) REFERENCES dbo.Product (ProductID),
+    CONSTRAINT FK_Review_BuyerAccountID FOREIGN KEY (BuyerAccountID) REFERENCES dbo.BuyerProfile (AccountID),
+    CONSTRAINT UQ_Review_OrderProduct UNIQUE (OrderID,ProductID),
+    CONSTRAINT CK_Review_Rating CHECK (Rating BETWEEN 1 AND 5)
+);
+GO
+CREATE TABLE dbo.ReturnRequest (
+    ReturnID INT IDENTITY(1,1) NOT NULL,
+    OrderID INT NOT NULL,
+    Reason NVARCHAR(500) NOT NULL,
+    Status VARCHAR(16) NOT NULL,
+    RequestedAt DATETIME2(3) NOT NULL,
+    RefundAmount DECIMAL(19,0) NOT NULL,
+    CONSTRAINT PK_ReturnRequest PRIMARY KEY (ReturnID),
+    CONSTRAINT FK_ReturnRequest_OrderID FOREIGN KEY (OrderID) REFERENCES dbo.SalesOrder (OrderID),
+    CONSTRAINT CK_ReturnRequest_Status CHECK (Status IN ('REQUESTED','APPROVED','REJECTED','COMPLETED')),
+    CONSTRAINT CK_ReturnRequest_Refund CHECK (RefundAmount>=0 AND (Status NOT IN ('REQUESTED','REJECTED') OR RefundAmount=0)),
+    CONSTRAINT CK_ReturnRequest_Reason CHECK (LEN(LTRIM(RTRIM(Reason)))>0)
+);
+GO
+CREATE TABLE dbo.ReturnItem (
+    ReturnID INT NOT NULL,
+    OrderID INT NOT NULL,
+    LineNo INT NOT NULL,
+    RequestedQty INT NOT NULL,
+    ApprovedQty INT NOT NULL,
+    CONSTRAINT PK_ReturnItem PRIMARY KEY (ReturnID, OrderID, LineNo),
+    CONSTRAINT FK_ReturnItem_ReturnID FOREIGN KEY (ReturnID) REFERENCES dbo.ReturnRequest (ReturnID),
+    CONSTRAINT FK_ReturnItem_OrderItem FOREIGN KEY (OrderID,LineNo) REFERENCES dbo.OrderItem (OrderID,LineNo),
+    CONSTRAINT CK_ReturnItem_Qty CHECK (RequestedQty>0 AND ApprovedQty>=0 AND ApprovedQty<=RequestedQty)
+);
+GO
+CREATE INDEX IX_ReturnItem_OriginalLine ON dbo.ReturnItem(OrderID,LineNo) INCLUDE (ApprovedQty);
+CREATE INDEX IX_Review_Product ON dbo.Review(ProductID) INCLUDE (Rating);
+GO
+
+-- ===== sql/01_schema/07_types.sql =====
+CREATE TYPE dbo.OrderLineInput AS TABLE (VariantID INT NOT NULL PRIMARY KEY, Quantity INT NOT NULL CHECK (Quantity>0));
+GO
+CREATE TYPE dbo.ProductImageInput AS TABLE (ImageURL NVARCHAR(400) NOT NULL PRIMARY KEY, IsCover BIT NOT NULL);
+GO
+CREATE TYPE dbo.ReturnLineInput AS TABLE (LineNo INT NOT NULL PRIMARY KEY, RequestedQty INT NOT NULL CHECK (RequestedQty>0));
+GO
+CREATE TYPE dbo.ReturnApprovalInput AS TABLE (LineNo INT NOT NULL PRIMARY KEY, ApprovedQty INT NOT NULL CHECK (ApprovedQty>=0));
+GO
+
+-- ===== sql/02_views_functions/01_views.sql =====
+CREATE VIEW dbo.v_ProductVariantAvailability AS
+SELECT v.*, v.PhysicalStock-v.ReservedStock AS AvailableStock FROM dbo.ProductVariant v;
+GO
+CREATE VIEW dbo.v_OrderLineAmounts AS
+SELECT oi.*, CAST(CAST(Quantity AS DECIMAL(19,0))*UnitPriceSnapshot AS DECIMAL(19,0)) AS LineAmount FROM dbo.OrderItem oi;
+GO
+CREATE VIEW dbo.v_OrderFinancials AS
+SELECT o.OrderID, CAST(COALESCE(x.ItemSubtotal,0) AS DECIMAL(19,0)) AS ItemSubtotal,
+       o.ShippingFeeSnapshot, o.ShopVoucherDiscountSnapshot,
+       CAST(COALESCE(x.ItemSubtotal,0)+o.ShippingFeeSnapshot-o.ShopVoucherDiscountSnapshot AS DECIMAL(19,0)) AS AmountPayable
+FROM dbo.SalesOrder o OUTER APPLY (SELECT SUM(LineAmount) AS ItemSubtotal FROM dbo.v_OrderLineAmounts l WHERE l.OrderID=o.OrderID) x;
+GO
+CREATE VIEW dbo.v_ProductRating AS
+SELECT p.ProductID, CAST(AVG(CAST(r.Rating AS DECIMAL(10,4))) AS DECIMAL(10,4)) AS AverageRating
+FROM dbo.Product p LEFT JOIN dbo.Review r ON r.ProductID=p.ProductID GROUP BY p.ProductID;
+GO
+CREATE VIEW dbo.v_ShopRating AS
+SELECT s.ShopID, CAST(AVG(CAST(r.Rating AS DECIMAL(10,4))) AS DECIMAL(10,4)) AS AverageShopRating
+FROM dbo.Shop s LEFT JOIN dbo.Product p ON p.ShopID=s.ShopID LEFT JOIN dbo.Review r ON r.ProductID=p.ProductID GROUP BY s.ShopID;
+GO
+
+-- ===== sql/03_triggers/01_accounts.sql =====
+CREATE TRIGGER dbo.trg_AddressLimit ON dbo.Address
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+IF EXISTS (SELECT 1 FROM dbo.Address a JOIN (SELECT DISTINCT AccountID FROM inserted) i ON i.AccountID=a.AccountID GROUP BY a.AccountID HAVING COUNT_BIG(*)>10)
+        THROW 50116, 'R16: An account may have at most ten saved addresses.', 1;
+END;
+GO
+
+-- ===== sql/03_triggers/02_catalogue.sql =====
+CREATE TRIGGER dbo.trg_CategoryIntegrity ON dbo.Category
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+DECLARE @cycle INT=0;
+    ;WITH Ancestors AS (
+        SELECT i.CategoryID AS StartID,i.ParentCategoryID AS NextID,
+               CAST('/'+CONVERT(VARCHAR(12),i.CategoryID)+'/' AS VARCHAR(MAX)) AS PathText,
+               CAST(0 AS INT) AS HasCycle
+        FROM inserted i
+        UNION ALL
+        SELECT a.StartID,c.ParentCategoryID,
+               CAST(a.PathText+CONVERT(VARCHAR(12),c.CategoryID)+'/' AS VARCHAR(MAX)),
+               CASE WHEN CHARINDEX('/'+CONVERT(VARCHAR(12),c.CategoryID)+'/',a.PathText)>0 THEN 1 ELSE 0 END
+        FROM Ancestors a JOIN dbo.Category c ON c.CategoryID=a.NextID
+        WHERE a.HasCycle=0
+    ) SELECT @cycle=COALESCE(MAX(HasCycle),0) FROM Ancestors OPTION(MAXRECURSION 32767);
+    IF @cycle=1 THROW 50103, 'R03: Category hierarchy cannot contain a cycle.', 1;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.Product p ON p.CategoryID=i.ParentCategoryID)
+        THROW 50115, 'R15: Move products before adding a child to their category.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.trg_ProductCategoryLeaf ON dbo.Product
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.Category c ON c.ParentCategoryID=i.CategoryID)
+        THROW 50115, 'R15: Product category must be a leaf.', 1;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN deleted d ON d.ProductID=i.ProductID WHERE d.ShopID<>i.ShopID)
+        THROW 50105, 'R05: Product shop cannot be reassigned.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.trg_VariantSKUIntegrity ON dbo.ProductVariant
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+IF EXISTS (SELECT 1 FROM inserted i JOIN deleted d ON d.VariantID=i.VariantID WHERE i.ProductID<>d.ProductID)
+        THROW 50105, 'R05: Variant product cannot be reassigned.', 1;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.Product p ON p.ProductID=i.ProductID
+               JOIN dbo.Product p2 ON p2.ShopID=p.ShopID JOIN dbo.ProductVariant v ON v.ProductID=p2.ProductID AND v.SKU=i.SKU AND v.VariantID<>i.VariantID)
+        THROW 50120, 'SKU must be unique within its shop.', 1;
+    IF EXISTS (SELECT 1 FROM deleted d WHERE NOT EXISTS (SELECT 1 FROM dbo.ProductVariant v WHERE v.ProductID=d.ProductID))
+        THROW 50121, 'A product must retain at least one variant.', 1;
+    IF EXISTS (SELECT 1 FROM deleted d WHERE d.ReservedStock>0 AND NOT EXISTS (SELECT 1 FROM inserted i WHERE i.VariantID=d.VariantID))
+        THROW 50104, 'R04: Cannot delete a variant with reserved stock.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.trg_ProductImageLimit ON dbo.ProductImage
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+IF EXISTS (SELECT 1 FROM dbo.ProductImage pi JOIN (SELECT DISTINCT ProductID FROM inserted) i ON i.ProductID=pi.ProductID GROUP BY pi.ProductID HAVING COUNT_BIG(*)>9)
+        THROW 50122, 'A product may have at most nine images.', 1;
+END;
+GO
+
+-- ===== sql/03_triggers/03_purchasing.sql =====
+CREATE TRIGGER dbo.trg_OrderSnapshotsGuard ON dbo.SalesOrder
+AFTER UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+IF EXISTS (SELECT 1 FROM deleted d LEFT JOIN inserted i ON i.OrderID=d.OrderID WHERE i.OrderID IS NULL)
+        THROW 50106, 'R06: Historical orders cannot be deleted.', 1;
+    IF EXISTS (SELECT OrderID,BuyerAccountID,ShopID,VoucherID,CreatedAt,DeliveryGroupCode,PaymentMode,RecipientNameSnapshot,RecipientPhoneSnapshot,StreetSnapshot,WardSnapshot,ProvinceSnapshot,ShippingFeeSnapshot,ShopVoucherDiscountSnapshot FROM inserted
+               EXCEPT SELECT OrderID,BuyerAccountID,ShopID,VoucherID,CreatedAt,DeliveryGroupCode,PaymentMode,RecipientNameSnapshot,RecipientPhoneSnapshot,StreetSnapshot,WardSnapshot,ProvinceSnapshot,ShippingFeeSnapshot,ShopVoucherDiscountSnapshot FROM deleted)
+        THROW 50106, 'R06: Accepted order snapshots and identity are immutable.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.trg_OrderItemIntegrity ON dbo.OrderItem
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+IF EXISTS (SELECT 1 FROM deleted)
+        THROW 50106, 'R06: Accepted order lines cannot be updated or deleted.', 1;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.SalesOrder o ON o.OrderID=i.OrderID
+               JOIN dbo.ProductVariant v ON v.VariantID=i.VariantID JOIN dbo.Product p ON p.ProductID=v.ProductID
+               WHERE o.ShopID<>p.ShopID)
+        THROW 50105, 'R05: Order line variant must belong to the order shop.', 1;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.ProductVariant v ON v.VariantID=i.VariantID JOIN dbo.Product p ON p.ProductID=v.ProductID
+               WHERE i.UnitPriceSnapshot<>v.Price OR i.ProductNameSnapshot<>p.Title OR i.VariantLabelSnapshot<>v.VariantLabel)
+        THROW 50106, 'R06: New lines must capture current catalogue values.', 1;
+END;
+GO
+
+-- ===== sql/03_triggers/04_payment_delivery.sql =====
+CREATE TRIGGER dbo.trg_PaymentIntegrity ON dbo.PaymentAttempt
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+IF EXISTS (SELECT 1 FROM deleted d LEFT JOIN inserted i ON i.PaymentID=d.PaymentID WHERE i.PaymentID IS NULL)
+        THROW 50114, 'R14: Payment attempts are retained for history.', 1;
+    IF EXISTS (SELECT 1 FROM deleted d JOIN inserted i ON i.PaymentID=d.PaymentID
+        WHERE d.Status<>'PENDING' OR i.OrderID<>d.OrderID OR i.Method<>d.Method OR i.Amount<>d.Amount OR i.CreatedAt<>d.CreatedAt
+        OR EXISTS (SELECT i.ExpiresAt EXCEPT SELECT d.ExpiresAt))
+        THROW 50114, 'R14: Only pending payment attempts may change status; identity and amount are immutable.', 1;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.SalesOrder o ON o.OrderID=i.OrderID
+        JOIN dbo.v_OrderFinancials f ON f.OrderID=o.OrderID
+        WHERE i.Amount<>f.AmountPayable OR i.CreatedAt<o.CreatedAt OR (i.Method='COD' AND o.PaymentMode<>'COD') OR (i.Method<>'COD' AND o.PaymentMode<>'PREPAID_ONLINE'))
+        THROW 50114, 'R07/R14: Payment amount, method or creation time does not match the order.', 1;
+    IF EXISTS (SELECT 1 FROM inserted i LEFT JOIN deleted d ON d.PaymentID=i.PaymentID JOIN dbo.SalesOrder o ON o.OrderID=i.OrderID
+        WHERE d.PaymentID IS NULL AND (i.Status<>'PENDING' OR o.OrderStatus IN ('CANCELLED','EXPIRED') OR EXISTS (SELECT 1 FROM dbo.PaymentAttempt p WHERE p.OrderID=i.OrderID AND p.Status='SUCCESS' AND p.PaymentID<>i.PaymentID)))
+        THROW 50114, 'R14: New attempts must be pending and cannot be added to paid or closed orders.', 1;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.SalesOrder o ON o.OrderID=i.OrderID LEFT JOIN dbo.Shipment s ON s.OrderID=o.OrderID
+        WHERE i.Status='SUCCESS' AND (o.OrderStatus IN ('CANCELLED','EXPIRED') OR (i.Method='COD' AND (s.DeliveredAt IS NULL OR i.ConfirmedAt<s.DeliveredAt)) OR (i.Method<>'COD' AND s.CollectedAt IS NOT NULL AND i.ConfirmedAt>s.CollectedAt)))
+        THROW 50107, 'R07: Payment success violates handover, delivery or order timing.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.trg_ShipmentEvent_Reconcile ON dbo.ShipmentEvent
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+IF EXISTS (SELECT 1 FROM deleted d WHERE d.EventStatus IN ('CREATED','COLLECTED','DELIVERED'))
+        THROW 50108, 'R08: Creation and confirmed milestones cannot be edited or deleted.', 1;
+    IF EXISTS (SELECT 1 FROM deleted) AND EXISTS (SELECT 1 FROM inserted)
+    BEGIN
+        IF EXISTS (SELECT ShipmentID,EventNo FROM inserted EXCEPT SELECT ShipmentID,EventNo FROM deleted)
+           OR EXISTS (SELECT ShipmentID,EventNo FROM deleted EXCEPT SELECT ShipmentID,EventNo FROM inserted)
+           OR EXISTS (SELECT 1 FROM inserted WHERE EventStatus IN ('CREATED','COLLECTED','DELIVERED'))
+            THROW 50108, 'R08: Corrections cannot move events or introduce milestones.', 1;
+    END;
+    DECLARE @affected TABLE (ShipmentID INT PRIMARY KEY);
+    INSERT @affected SELECT ShipmentID FROM inserted UNION SELECT ShipmentID FROM deleted;
+    IF EXISTS (SELECT 1 FROM @affected a JOIN dbo.Shipment s ON s.ShipmentID=a.ShipmentID
+        WHERE NOT EXISTS (SELECT 1 FROM dbo.ShipmentEvent e WHERE e.ShipmentID=a.ShipmentID AND e.EventNo=1 AND e.EventStatus='CREATED' AND e.EventTime=s.CreatedAt))
+        THROW 50108, 'R08: Shipment must keep its first CREATED event.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.ShipmentEvent e JOIN @affected a ON a.ShipmentID=e.ShipmentID WHERE e.EventStatus='CREATED' AND e.EventNo<>1)
+        THROW 50108, 'R08: CREATED is allowed only at event number one.', 1;
+    IF EXISTS (SELECT 1 FROM (SELECT e.EventTime,LAG(e.EventTime) OVER(PARTITION BY e.ShipmentID ORDER BY e.EventNo) AS PreviousTime
+               FROM dbo.ShipmentEvent e JOIN @affected a ON a.ShipmentID=e.ShipmentID) x WHERE x.EventTime<x.PreviousTime)
+        THROW 50108, 'R08: Event time must not decrease as event number increases.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.ShipmentEvent e JOIN @affected a ON a.ShipmentID=e.ShipmentID WHERE e.EventStatus IN ('COLLECTED','DELIVERED') GROUP BY e.ShipmentID,e.EventStatus HAVING COUNT_BIG(*)>1)
+        THROW 50108, 'R08: Each confirmed milestone may occur only once.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.ShipmentEvent e JOIN @affected a ON a.ShipmentID=e.ShipmentID
+        WHERE e.EventStatus NOT IN ('CREATED','COLLECTED') AND NOT EXISTS (SELECT 1 FROM dbo.ShipmentEvent c WHERE c.ShipmentID=e.ShipmentID AND c.EventStatus='COLLECTED' AND c.EventNo<e.EventNo))
+        THROW 50108, 'R08: Transit and delivery events require earlier collection.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.ShipmentEvent e JOIN @affected a ON a.ShipmentID=e.ShipmentID
+        JOIN dbo.Shipment s ON s.ShipmentID=e.ShipmentID JOIN dbo.SalesOrder o ON o.OrderID=s.OrderID
+        WHERE e.EventStatus='COLLECTED' AND o.PaymentMode='PREPAID_ONLINE' AND NOT EXISTS
+        (SELECT 1 FROM dbo.PaymentAttempt p WHERE p.OrderID=o.OrderID AND p.Status='SUCCESS' AND p.Method<>'COD' AND p.ConfirmedAt<=e.EventTime))
+        THROW 50107, 'R07: Successful prepaid payment is required before collection.', 1;
+    UPDATE s SET CurrentStatus=lastEvent.EventStatus,CollectedAt=m.CollectedAt,DeliveredAt=m.DeliveredAt
+    FROM dbo.Shipment s JOIN @affected a ON a.ShipmentID=s.ShipmentID
+    CROSS APPLY (SELECT TOP (1) e.EventStatus FROM dbo.ShipmentEvent e WHERE e.ShipmentID=s.ShipmentID ORDER BY e.EventNo DESC) lastEvent
+    CROSS APPLY (SELECT MIN(CASE WHEN e.EventStatus='COLLECTED' THEN e.EventTime END) AS CollectedAt,
+                        MIN(CASE WHEN e.EventStatus='DELIVERED' THEN e.EventTime END) AS DeliveredAt
+                 FROM dbo.ShipmentEvent e WHERE e.ShipmentID=s.ShipmentID) m;
+END;
+GO
+
+-- ===== sql/03_triggers/05_after_sales.sql =====
+CREATE TRIGGER dbo.trg_ReviewEligibility ON dbo.Review
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.SalesOrder o ON o.OrderID=i.OrderID LEFT JOIN dbo.Shipment s ON s.OrderID=o.OrderID
+        WHERE i.BuyerAccountID<>o.BuyerAccountID OR s.DeliveredAt IS NULL OR s.DeliveredAt>i.CreatedAt OR NOT EXISTS
+        (SELECT 1 FROM dbo.OrderItem oi JOIN dbo.ProductVariant v ON v.VariantID=oi.VariantID WHERE oi.OrderID=i.OrderID AND v.ProductID=i.ProductID))
+        THROW 50109, 'R09: Review requires the actual buyer, purchased product and completed delivery.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.trg_ReturnItem_Validate ON dbo.ReturnItem
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.ReturnRequest r ON r.ReturnID=i.ReturnID WHERE r.OrderID<>i.OrderID)
+        THROW 50112, 'R12: Return line must belong to the request order.', 1;
+    IF EXISTS (SELECT 1 FROM (SELECT OrderID,LineNo FROM inserted UNION SELECT OrderID,LineNo FROM deleted) a
+        JOIN dbo.OrderItem oi ON oi.OrderID=a.OrderID AND oi.LineNo=a.LineNo
+        JOIN dbo.ReturnItem ri ON ri.OrderID=a.OrderID AND ri.LineNo=a.LineNo
+        GROUP BY oi.OrderID,oi.LineNo,oi.Quantity HAVING SUM(CONVERT(BIGINT,ri.ApprovedQty))>oi.Quantity)
+        THROW 50110, 'R10: Cumulative approved returns exceed the purchased quantity.', 1;
+END;
+GO
+
+CREATE TRIGGER dbo.trg_ReturnRequestOrderGuard ON dbo.ReturnRequest
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+IF EXISTS (SELECT 1 FROM inserted i JOIN deleted d ON d.ReturnID=i.ReturnID WHERE i.OrderID<>d.OrderID)
+        THROW 50112, 'R12: Return request order cannot be changed.', 1;
+END;
+GO
+
+-- ===== sql/04_procedures/00_write_lock.sql =====
+CREATE PROCEDURE dbo.usp_AcquireWriteLock
+
+AS
+BEGIN
+    SET NOCOUNT ON;
+IF @@TRANCOUNT=0 THROW 50200, 'A write transaction is required.', 1;
+    DECLARE @rc INT;
+    EXEC @rc=sys.sp_getapplock @Resource=N'ShopeeDB.Write', @LockMode='Exclusive', @LockOwner='Transaction', @LockTimeout=10000, @DbPrincipal='public';
+    IF @rc<0 THROW 50200, 'Could not acquire the shared database write lock.', 1;
+END;
+GO
+
+-- ===== sql/04_procedures/01_accounts.sql =====
+CREATE PROCEDURE dbo.usp_CreateAccount
+@Username NVARCHAR(80), @Phone VARCHAR(16), @PasswordHash NVARCHAR(255), @CreatedAt DATETIME2(3),
+@AccountID INT OUTPUT, @Email NVARCHAR(254)=NULL, @IsAdmin BIT=0
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        INSERT dbo.Account(Username,Email,Phone,PasswordHash,AccountStatus,IsAdmin,CreatedAt)
+        VALUES(@Username,@Email,@Phone,@PasswordHash,'ACTIVE',@IsAdmin,@CreatedAt);
+        SET @AccountID=CONVERT(INT,SCOPE_IDENTITY());
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_CreateBuyerWithCart
+@AccountID INT, @NotifyPreference VARCHAR(24), @ActivatedAt DATETIME2(3), @CartID INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        INSERT dbo.BuyerProfile(AccountID,NotifyPreference,BuyingStatus,ActivatedAt) VALUES(@AccountID,@NotifyPreference,'ACTIVE',@ActivatedAt);
+        INSERT dbo.Cart(BuyerAccountID,CreatedAt,UpdatedAt) VALUES(@AccountID,@ActivatedAt,@ActivatedAt);
+        SET @CartID=CONVERT(INT,SCOPE_IDENTITY());
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_CreateSellerProfile
+@AccountID INT, @SellerType VARCHAR(16), @ActivatedAt DATETIME2(3), @BusinessRegNo NVARCHAR(80)=NULL, @VerificationStatus VARCHAR(16)='PENDING'
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        INSERT dbo.SellerProfile(AccountID,VerificationStatus,BusinessRegNo,SellerType,ActivatedAt)
+        VALUES(@AccountID,@VerificationStatus,@BusinessRegNo,@SellerType,@ActivatedAt);
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_SetAccountStatus
+@AccountID INT, @AccountStatus VARCHAR(16), @BuyingStatus VARCHAR(16)=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        UPDATE dbo.Account SET AccountStatus=@AccountStatus WHERE AccountID=@AccountID;
+        IF @@ROWCOUNT=0 THROW 50201, 'Account not found.', 1;
+        IF @BuyingStatus IS NOT NULL
+        BEGIN
+            UPDATE dbo.BuyerProfile SET BuyingStatus=@BuyingStatus WHERE AccountID=@AccountID;
+            IF @@ROWCOUNT=0 THROW 50201, 'Buyer profile not found.', 1;
+        END;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_SaveAddress
+@AccountID INT, @ReceiverName NVARCHAR(120), @ReceiverPhone VARCHAR(16), @StreetDetail NVARCHAR(250),
+@Ward NVARCHAR(120), @Province NVARCHAR(120), @IsDefault BIT, @AddressID INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        IF @AddressID IS NOT NULL AND NOT EXISTS(SELECT 1 FROM dbo.Address WHERE AddressID=@AddressID AND AccountID=@AccountID)
+            THROW 50102, 'R02: Address does not belong to the account.', 1;
+        IF @IsDefault=1 UPDATE dbo.Address SET IsDefault=0 WHERE AccountID=@AccountID AND IsDefault=1;
+        IF @AddressID IS NULL
+        BEGIN
+            INSERT dbo.Address(AccountID,ReceiverName,ReceiverPhone,StreetDetail,Ward,Province,IsDefault)
+            VALUES(@AccountID,@ReceiverName,@ReceiverPhone,@StreetDetail,@Ward,@Province,@IsDefault);
+            SET @AddressID=CONVERT(INT,SCOPE_IDENTITY());
+        END
+        ELSE UPDATE dbo.Address SET ReceiverName=@ReceiverName,ReceiverPhone=@ReceiverPhone,StreetDetail=@StreetDetail,Ward=@Ward,Province=@Province,IsDefault=@IsDefault WHERE AddressID=@AddressID;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_DeleteAddress
+@AccountID INT, @AddressID INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        DELETE dbo.Address WHERE AccountID=@AccountID AND AddressID=@AddressID;
+        IF @@ROWCOUNT=0 THROW 50102, 'R02: Address does not belong to the account.', 1;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- ===== sql/04_procedures/02_catalogue.sql =====
+CREATE PROCEDURE dbo.usp_CreateShop
+@SellerAccountID INT, @ShopName NVARCHAR(150), @CreatedAt DATETIME2(3), @ShopID INT OUTPUT,
+@Description NVARCHAR(MAX)=NULL, @FollowerCount INT=0
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        INSERT dbo.Shop(SellerAccountID,ShopName,Description,FollowerCount,ShopStatus,CreatedAt)
+        VALUES(@SellerAccountID,@ShopName,@Description,@FollowerCount,'SETUP',@CreatedAt);
+        SET @ShopID=CONVERT(INT,SCOPE_IDENTITY());
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_SetShopStatus
+@ShopID INT, @ShopStatus VARCHAR(16)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        IF @ShopStatus='ACTIVE' AND NOT EXISTS (SELECT 1 FROM dbo.ShopCarrier sc JOIN dbo.Carrier c ON c.CarrierID=sc.CarrierID WHERE sc.ShopID=@ShopID AND sc.IsEnabled=1 AND c.Status='ACTIVE')
+            THROW 50113, 'R13: Active shop needs an enabled active carrier.', 1;
+        UPDATE dbo.Shop SET ShopStatus=@ShopStatus WHERE ShopID=@ShopID;
+        IF @@ROWCOUNT=0 THROW 50201, 'Shop not found.', 1;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_CreateCategory
+@CategoryName NVARCHAR(150), @CategoryID INT OUTPUT, @ParentCategoryID INT=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        INSERT dbo.Category(CategoryName,ParentCategoryID) VALUES(@CategoryName,@ParentCategoryID);
+        SET @CategoryID=CONVERT(INT,SCOPE_IDENTITY());
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_SetCategoryParent
+@CategoryID INT, @ParentCategoryID INT=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        UPDATE dbo.Category SET ParentCategoryID=@ParentCategoryID WHERE CategoryID=@CategoryID;
+        IF @@ROWCOUNT=0 THROW 50201, 'Category not found.', 1;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_CreateProductBundle
+@ShopID INT, @CategoryID INT, @Title NVARCHAR(200), @Description NVARCHAR(MAX), @Condition VARCHAR(8),
+@ListingStatus VARCHAR(16), @CreatedAt DATETIME2(3), @SKU NVARCHAR(80), @VariantLabel NVARCHAR(120),
+@Price DECIMAL(19,0), @PhysicalStock INT, @Images dbo.ProductImageInput READONLY,
+@ProductID INT OUTPUT, @VariantID INT OUTPUT, @Brand NVARCHAR(100)=NULL, @Color NVARCHAR(80)=NULL, @Size NVARCHAR(80)=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        IF (SELECT COUNT(*) FROM @Images) NOT BETWEEN 1 AND 9 OR (SELECT COUNT(*) FROM @Images WHERE IsCover=1)<>1
+            THROW 50122, 'A product requires one to nine images and exactly one cover.', 1;
+        INSERT dbo.Product(ShopID,CategoryID,Title,Description,Brand,[Condition],ListingStatus,CreatedAt)
+        VALUES(@ShopID,@CategoryID,@Title,@Description,@Brand,@Condition,@ListingStatus,@CreatedAt);
+        SET @ProductID=CONVERT(INT,SCOPE_IDENTITY());
+        INSERT dbo.ProductVariant(ProductID,VariantLabel,SKU,Color,Size,Price,PhysicalStock,ReservedStock)
+        VALUES(@ProductID,@VariantLabel,@SKU,@Color,@Size,@Price,@PhysicalStock,0);
+        SET @VariantID=CONVERT(INT,SCOPE_IDENTITY());
+        INSERT dbo.ProductImage(ProductID,ImageURL,IsCover) SELECT @ProductID,ImageURL,IsCover FROM @Images;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_ReplaceProductImages
+@ProductID INT, @Images dbo.ProductImageInput READONLY
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        IF NOT EXISTS (SELECT 1 FROM dbo.Product WHERE ProductID=@ProductID) THROW 50201, 'Product not found.', 1;
+        IF (SELECT COUNT(*) FROM @Images) NOT BETWEEN 1 AND 9 OR (SELECT COUNT(*) FROM @Images WHERE IsCover=1)<>1
+            THROW 50122, 'A product requires one to nine images and exactly one cover.', 1;
+        DELETE dbo.ProductImage WHERE ProductID=@ProductID;
+        INSERT dbo.ProductImage(ProductID,ImageURL,IsCover) SELECT @ProductID,ImageURL,IsCover FROM @Images;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_UpdateProduct
+@ProductID INT, @CategoryID INT, @Title NVARCHAR(200), @Description NVARCHAR(MAX), @Condition VARCHAR(8), @ListingStatus VARCHAR(16), @Brand NVARCHAR(100)=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        UPDATE dbo.Product SET CategoryID=@CategoryID,Title=@Title,Description=@Description,[Condition]=@Condition,ListingStatus=@ListingStatus,Brand=@Brand WHERE ProductID=@ProductID;
+        IF @@ROWCOUNT=0 THROW 50201, 'Product not found.', 1;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- ===== sql/04_procedures/03_voucher.sql =====
+CREATE PROCEDURE dbo.usp_SaveVoucher
+@ShopID INT, @Code NVARCHAR(60), @DiscountType VARCHAR(8), @DiscountValue DECIMAL(19,4),
+@MinSpend DECIMAL(19,0), @MaxDiscount DECIMAL(19,0), @StartAt DATETIME2(3), @EndAt DATETIME2(3), @UsageLimit INT, @VoucherID INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        IF @VoucherID IS NULL
+        BEGIN
+            INSERT dbo.ShopVoucher(ShopID,Code,DiscountType,DiscountValue,MinSpend,MaxDiscount,StartAt,EndAt,UsageLimit)
+            VALUES(@ShopID,@Code,@DiscountType,@DiscountValue,@MinSpend,@MaxDiscount,@StartAt,@EndAt,@UsageLimit);
+            SET @VoucherID=CONVERT(INT,SCOPE_IDENTITY());
+        END
+        ELSE
+        BEGIN
+            IF NOT EXISTS(SELECT 1 FROM dbo.ShopVoucher WHERE VoucherID=@VoucherID AND ShopID=@ShopID) THROW 50111, 'R11: Voucher does not belong to the shop.', 1;
+            IF @UsageLimit<(SELECT COUNT_BIG(*) FROM dbo.SalesOrder WHERE VoucherID=@VoucherID AND OrderStatus IN ('CREATED','CONFIRMED','PROCESSING','SHIPPED','DELIVERED'))
+                THROW 50111, 'R11: Usage limit cannot be lower than existing counted orders.', 1;
+            UPDATE dbo.ShopVoucher SET Code=@Code,DiscountType=@DiscountType,DiscountValue=@DiscountValue,MinSpend=@MinSpend,MaxDiscount=@MaxDiscount,StartAt=@StartAt,EndAt=@EndAt,UsageLimit=@UsageLimit WHERE VoucherID=@VoucherID;
+        END;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_ValidateVoucherForOrder
+@VoucherID INT, @ShopID INT, @CreatedAt DATETIME2(3), @ItemSubtotal DECIMAL(19,0), @Discount DECIMAL(19,0) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+IF @@TRANCOUNT=0 OR APPLOCK_MODE('public','ShopeeDB.Write','Transaction')<>'Exclusive'
+        THROW 50200, 'Voucher validation requires the shared write lock.', 1;
+    SET @Discount=0;
+    IF @VoucherID IS NULL RETURN;
+    DECLARE @Type VARCHAR(8), @Value DECIMAL(19,4), @Cap DECIMAL(19,0), @Limit INT;
+    SELECT @Type=DiscountType,@Value=DiscountValue,@Cap=MaxDiscount,@Limit=UsageLimit FROM dbo.ShopVoucher
+    WHERE VoucherID=@VoucherID AND ShopID=@ShopID AND @CreatedAt>=StartAt AND @CreatedAt<EndAt AND @ItemSubtotal>=MinSpend;
+    IF @Type IS NULL THROW 50111, 'R11: Voucher shop, period or minimum spend is not eligible.', 1;
+    IF (SELECT COUNT_BIG(*) FROM dbo.SalesOrder WHERE VoucherID=@VoucherID AND OrderStatus IN ('CREATED','CONFIRMED','PROCESSING','SHIPPED','DELIVERED'))>=@Limit
+        THROW 50111, 'R11: Voucher usage limit reached.', 1;
+    DECLARE @raw DECIMAL(38,4);
+    SET @raw=CASE WHEN @Type='FIXED' THEN @Value ELSE ROUND(@ItemSubtotal*(CAST(CASE WHEN @Type='PERCENT' THEN @Value ELSE 0 END AS DECIMAL(9,4))/CAST(100 AS DECIMAL(5,0))),0) END;
+    SET @Discount=CAST(CASE WHEN @raw>@Cap AND @Cap<=@ItemSubtotal THEN @Cap WHEN @raw>@ItemSubtotal THEN @ItemSubtotal ELSE @raw END AS DECIMAL(19,0));
+END;
+GO
+
+-- ===== sql/04_procedures/04_purchasing.sql =====
+CREATE PROCEDURE dbo.usp_SetCartItem
+@BuyerAccountID INT, @VariantID INT, @Quantity INT, @UpdatedAt DATETIME2(3)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        DECLARE @CartID INT;
+        SELECT @CartID=CartID FROM dbo.Cart WHERE BuyerAccountID=@BuyerAccountID;
+        IF @CartID IS NULL THROW 50201, 'Buyer cart not found.', 1;
+        IF @Quantity IS NULL OR @Quantity<0 THROW 50202, 'Cart quantity must be zero or positive.', 1;
+        IF @Quantity=0 DELETE dbo.CartItem WHERE CartID=@CartID AND VariantID=@VariantID;
+        ELSE
+        BEGIN
+            UPDATE dbo.CartItem SET Quantity=@Quantity WHERE CartID=@CartID AND VariantID=@VariantID;
+            IF @@ROWCOUNT=0 INSERT dbo.CartItem(CartID,VariantID,Quantity) VALUES(@CartID,@VariantID,@Quantity);
+        END;
+        UPDATE dbo.Cart SET UpdatedAt=@UpdatedAt WHERE CartID=@CartID;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_PlaceOrder
+@BuyerAccountID INT, @ShopID INT, @DeliveryGroupCode NVARCHAR(80), @PaymentMode VARCHAR(16),
+@CreatedAt DATETIME2(3), @ShippingFee DECIMAL(19,0), @Lines dbo.OrderLineInput READONLY, @OrderID INT OUTPUT,
+@VoucherID INT=NULL, @AddressID INT=NULL, @RecipientName NVARCHAR(120)=NULL, @RecipientPhone VARCHAR(16)=NULL,
+@Street NVARCHAR(250)=NULL, @Ward NVARCHAR(120)=NULL, @Province NVARCHAR(120)=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        IF NOT EXISTS (SELECT 1 FROM dbo.Account a JOIN dbo.BuyerProfile b ON b.AccountID=a.AccountID
+                       WHERE a.AccountID=@BuyerAccountID AND a.AccountStatus='ACTIVE' AND b.BuyingStatus='ACTIVE')
+            THROW 50101, 'R01: Buyer account and buying profile must both be active.', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.Shop WHERE ShopID=@ShopID AND ShopStatus='ACTIVE')
+            THROW 50101, 'R01: Only active shops accept new orders.', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.ShopCarrier sc JOIN dbo.Carrier c ON c.CarrierID=sc.CarrierID WHERE sc.ShopID=@ShopID AND sc.IsEnabled=1 AND c.Status='ACTIVE')
+            THROW 50113, 'R13: Shop must have an enabled active carrier.', 1;
+        IF NOT EXISTS (SELECT 1 FROM @Lines) THROW 50117, 'R17: An order must contain at least one line.', 1;
+        IF EXISTS (SELECT 1 FROM @Lines l LEFT JOIN dbo.ProductVariant v ON v.VariantID=l.VariantID LEFT JOIN dbo.Product p ON p.ProductID=v.ProductID
+            WHERE v.VariantID IS NULL OR p.ShopID<>@ShopID OR p.ListingStatus<>'ACTIVE')
+            THROW 50105, 'R05: All order lines must be active listings in the selected shop.', 1;
+        IF EXISTS (SELECT 1 FROM @Lines l JOIN dbo.ProductVariant v ON v.VariantID=l.VariantID WHERE l.Quantity>v.PhysicalStock-v.ReservedStock)
+            THROW 50104, 'R04: Insufficient available stock.', 1;
+        IF @AddressID IS NOT NULL
+        BEGIN
+            IF NOT EXISTS (SELECT 1 FROM dbo.Address WHERE AddressID=@AddressID AND AccountID=@BuyerAccountID)
+                THROW 50102, 'R02: Saved address must belong to the buyer.', 1;
+            SELECT @RecipientName=ReceiverName,@RecipientPhone=ReceiverPhone,@Street=StreetDetail,@Ward=Ward,@Province=Province
+            FROM dbo.Address WHERE AddressID=@AddressID;
+        END;
+        IF @RecipientName IS NULL OR @RecipientPhone IS NULL OR @Street IS NULL OR @Ward IS NULL OR @Province IS NULL
+            THROW 50102, 'R02: Complete delivery details are required.', 1;
+        DECLARE @Subtotal DECIMAL(19,0), @Discount DECIMAL(19,0);
+        SELECT @Subtotal=SUM(CAST(l.Quantity AS DECIMAL(19,0))*v.Price) FROM @Lines l JOIN dbo.ProductVariant v ON v.VariantID=l.VariantID;
+        EXEC dbo.usp_ValidateVoucherForOrder @VoucherID,@ShopID,@CreatedAt,@Subtotal,@Discount OUTPUT;
+        IF @ShippingFee IS NULL OR @ShippingFee<0 OR @Discount<0 OR @Discount>@Subtotal
+            THROW 50117, 'R17: Invalid shipping fee or discount.', 1;
+        -- Fail before writing if the final amount exceeds the agreed money domain.
+        DECLARE @Payable DECIMAL(19,0)=@Subtotal+@ShippingFee-@Discount;
+        INSERT dbo.SalesOrder(BuyerAccountID,ShopID,VoucherID,CreatedAt,OrderStatus,DeliveryGroupCode,PaymentMode,
+            RecipientNameSnapshot,RecipientPhoneSnapshot,StreetSnapshot,WardSnapshot,ProvinceSnapshot,ShippingFeeSnapshot,ShopVoucherDiscountSnapshot)
+        VALUES(@BuyerAccountID,@ShopID,@VoucherID,@CreatedAt,'CREATED',@DeliveryGroupCode,@PaymentMode,@RecipientName,@RecipientPhone,@Street,@Ward,@Province,@ShippingFee,@Discount);
+        SET @OrderID=CONVERT(INT,SCOPE_IDENTITY());
+        INSERT dbo.OrderItem(OrderID,LineNo,VariantID,Quantity,ProductNameSnapshot,VariantLabelSnapshot,UnitPriceSnapshot)
+        SELECT @OrderID,CONVERT(INT,ROW_NUMBER() OVER(ORDER BY l.VariantID)),l.VariantID,l.Quantity,p.Title,v.VariantLabel,v.Price
+        FROM @Lines l JOIN dbo.ProductVariant v ON v.VariantID=l.VariantID JOIN dbo.Product p ON p.ProductID=v.ProductID;
+        UPDATE v SET ReservedStock=v.ReservedStock+l.Quantity FROM dbo.ProductVariant v JOIN @Lines l ON l.VariantID=v.VariantID;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_TransitionOrder
+@OrderID INT, @NewStatus VARCHAR(16)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        DECLARE @Old VARCHAR(16), @Mode VARCHAR(16);
+        SELECT @Old=OrderStatus,@Mode=PaymentMode FROM dbo.SalesOrder WHERE OrderID=@OrderID;
+        IF @Old IS NULL THROW 50201, 'Order not found.', 1;
+        IF @NewStatus IS NULL OR NOT ((@Old='CREATED' AND @NewStatus='CONFIRMED') OR (@Old='CONFIRMED' AND @NewStatus='PROCESSING')
+         OR (@Old IN ('CREATED','CONFIRMED','PROCESSING') AND @NewStatus IN ('SHIPPED','CANCELLED','EXPIRED')) OR (@Old='SHIPPED' AND @NewStatus='DELIVERED'))
+            THROW 50104, 'Order status transition is not allowed.', 1;
+        IF @NewStatus IN ('CANCELLED','EXPIRED')
+        BEGIN
+            IF EXISTS (SELECT 1 FROM dbo.PaymentAttempt WHERE OrderID=@OrderID AND Status='SUCCESS')
+                THROW 50104, 'Paid order cancellation/expiry is blocked because refunds are outside the current scope.', 1;
+            IF @NewStatus='EXPIRED' AND @Mode<>'PREPAID_ONLINE' THROW 50104, 'Only unpaid online orders can expire.', 1;
+            IF EXISTS (SELECT 1 FROM dbo.Shipment WHERE OrderID=@OrderID AND CollectedAt IS NOT NULL) THROW 50104, 'Collected orders cannot be cancelled or expired.', 1;
+        END;
+        IF @NewStatus='SHIPPED' AND NOT EXISTS (SELECT 1 FROM dbo.Shipment WHERE OrderID=@OrderID AND CollectedAt IS NOT NULL)
+            THROW 50108, 'R08: SHIPPED requires confirmed collection.', 1;
+        IF @NewStatus='DELIVERED' AND NOT EXISTS (SELECT 1 FROM dbo.Shipment WHERE OrderID=@OrderID AND DeliveredAt IS NOT NULL)
+            THROW 50108, 'R08: DELIVERED requires confirmed delivery.', 1;
+        IF @NewStatus IN ('SHIPPED','CANCELLED','EXPIRED')
+        BEGIN
+            ;WITH qty AS (SELECT VariantID,SUM(CONVERT(BIGINT,Quantity)) AS Q FROM dbo.OrderItem WHERE OrderID=@OrderID GROUP BY VariantID)
+            UPDATE v SET ReservedStock=v.ReservedStock-q.Q,PhysicalStock=v.PhysicalStock-CASE WHEN @NewStatus='SHIPPED' THEN q.Q ELSE 0 END
+            FROM dbo.ProductVariant v JOIN qty q ON q.VariantID=v.VariantID;
+        END;
+        UPDATE dbo.SalesOrder SET OrderStatus=@NewStatus WHERE OrderID=@OrderID;
+        IF @NewStatus IN ('CANCELLED','EXPIRED')
+            UPDATE dbo.PaymentAttempt SET Status=CASE WHEN @NewStatus='EXPIRED' THEN 'EXPIRED' ELSE 'FAILED' END,FailureReason=N'Order closed before handover.'
+            WHERE OrderID=@OrderID AND Status='PENDING';
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- ===== sql/04_procedures/05_payment_delivery.sql =====
+CREATE PROCEDURE dbo.usp_CreateCarrier
+@CarrierName NVARCHAR(120), @HotlinePhone VARCHAR(16), @TrackingURL NVARCHAR(400), @SupportsCOD BIT, @CarrierID INT OUTPUT, @Status VARCHAR(16)='ACTIVE'
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        INSERT dbo.Carrier(CarrierName,HotlinePhone,TrackingURL,SupportsCOD,Status) VALUES(@CarrierName,@HotlinePhone,@TrackingURL,@SupportsCOD,@Status);
+        SET @CarrierID=CONVERT(INT,SCOPE_IDENTITY());
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_SetCarrierConfig
+@CarrierID INT, @ChangedAt DATETIME2(3), @ShopID INT=NULL, @IsEnabled BIT=NULL, @CarrierStatus VARCHAR(16)=NULL, @SupportsCOD BIT=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        IF NOT EXISTS(SELECT 1 FROM dbo.Carrier WHERE CarrierID=@CarrierID) THROW 50201, 'Carrier not found.', 1;
+        IF (@ShopID IS NULL AND @IsEnabled IS NOT NULL) OR (@ShopID IS NOT NULL AND @IsEnabled IS NULL)
+            THROW 50113, 'R13: Shop ID and enabled flag must be supplied together.', 1;
+        UPDATE dbo.Carrier SET Status=COALESCE(@CarrierStatus,Status),SupportsCOD=COALESCE(@SupportsCOD,SupportsCOD) WHERE CarrierID=@CarrierID;
+        IF @ShopID IS NOT NULL
+        BEGIN
+            UPDATE dbo.ShopCarrier SET IsEnabled=@IsEnabled,EnabledAt=CASE WHEN IsEnabled=0 AND @IsEnabled=1 THEN @ChangedAt ELSE EnabledAt END WHERE ShopID=@ShopID AND CarrierID=@CarrierID;
+            IF @@ROWCOUNT=0 INSERT dbo.ShopCarrier(ShopID,CarrierID,EnabledAt,IsEnabled) VALUES(@ShopID,@CarrierID,@ChangedAt,@IsEnabled);
+        END;
+        IF EXISTS (SELECT 1 FROM dbo.Shop s WHERE s.ShopStatus='ACTIVE' AND NOT EXISTS
+            (SELECT 1 FROM dbo.ShopCarrier sc JOIN dbo.Carrier c ON c.CarrierID=sc.CarrierID WHERE sc.ShopID=s.ShopID AND sc.IsEnabled=1 AND c.Status='ACTIVE'))
+            THROW 50113, 'R13: Cannot remove the last enabled active carrier of an active shop.', 1;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_CreatePaymentAttempt
+@OrderID INT, @Method VARCHAR(20), @CreatedAt DATETIME2(3), @PaymentID INT OUTPUT, @ExpiresAt DATETIME2(3)=NULL, @GatewayRef NVARCHAR(120)=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        DECLARE @Amount DECIMAL(19,0);
+        SELECT @Amount=AmountPayable FROM dbo.v_OrderFinancials WHERE OrderID=@OrderID;
+        IF @Amount IS NULL THROW 50201, 'Order not found.', 1;
+        IF NOT EXISTS (SELECT 1 FROM dbo.OrderItem WHERE OrderID=@OrderID) THROW 50117, 'Order has no lines.', 1;
+        INSERT dbo.PaymentAttempt(OrderID,Method,Amount,Status,CreatedAt,ExpiresAt,ConfirmedAt,GatewayRef,FailureReason)
+        VALUES(@OrderID,@Method,@Amount,'PENDING',@CreatedAt,@ExpiresAt,NULL,@GatewayRef,NULL);
+        SET @PaymentID=CONVERT(INT,SCOPE_IDENTITY());
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_SetPaymentStatus
+@PaymentID INT, @Status VARCHAR(16), @ConfirmedAt DATETIME2(3)=NULL, @CashCollected BIT=0,
+@GatewayRef NVARCHAR(120)=NULL, @FailureReason NVARCHAR(250)=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        DECLARE @Method VARCHAR(20), @Old VARCHAR(16);
+        SELECT @Method=Method,@Old=Status FROM dbo.PaymentAttempt WHERE PaymentID=@PaymentID;
+        IF @Old IS NULL THROW 50201, 'Payment attempt not found.', 1;
+        IF @Old<>'PENDING' OR @Status IS NULL OR @Status NOT IN ('SUCCESS','FAILED','EXPIRED')
+            THROW 50114, 'R14: Only pending attempts may become successful, failed or expired.', 1;
+        IF @Status='SUCCESS' AND @Method='COD' AND ISNULL(@CashCollected,0)<>1
+            THROW 50107, 'R07: COD success requires carrier-confirmed cash collection.', 1;
+        UPDATE dbo.PaymentAttempt SET Status=@Status,ConfirmedAt=@ConfirmedAt,GatewayRef=COALESCE(@GatewayRef,GatewayRef),FailureReason=@FailureReason WHERE PaymentID=@PaymentID;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_CreateShipment
+@OrderID INT, @CarrierID INT, @TrackingNo NVARCHAR(100), @CarrierFee DECIMAL(19,0), @WeightGrams INT,
+@ShipByDate DATE, @CreatedAt DATETIME2(3), @ShipmentID INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        IF NOT EXISTS (SELECT 1 FROM dbo.SalesOrder o JOIN dbo.ShopCarrier sc ON sc.ShopID=o.ShopID AND sc.CarrierID=@CarrierID
+            JOIN dbo.Carrier c ON c.CarrierID=sc.CarrierID WHERE o.OrderID=@OrderID AND o.OrderStatus IN ('CREATED','CONFIRMED','PROCESSING')
+            AND @CreatedAt>=o.CreatedAt AND sc.IsEnabled=1 AND sc.EnabledAt<=@CreatedAt AND c.Status='ACTIVE' AND (o.PaymentMode<>'COD' OR c.SupportsCOD=1))
+            THROW 50113, 'R13: Shipment requires an eligible order and an enabled active carrier supporting its payment mode.', 1;
+        INSERT dbo.Shipment(OrderID,CarrierID,TrackingNo,CarrierFee,WeightGrams,ShipByDate,CreatedAt,CollectedAt,DeliveredAt)
+        VALUES(@OrderID,@CarrierID,@TrackingNo,@CarrierFee,@WeightGrams,@ShipByDate,@CreatedAt,NULL,NULL);
+        SET @ShipmentID=CONVERT(INT,SCOPE_IDENTITY());
+        INSERT dbo.ShipmentEvent(ShipmentID,EventNo,EventTime,EventStatus,Location,Note) VALUES(@ShipmentID,1,@CreatedAt,'CREATED',NULL,NULL);
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_AppendShipmentEvent
+@ShipmentID INT, @EventTime DATETIME2(3), @EventStatus VARCHAR(20), @Location NVARCHAR(200)=NULL, @Note NVARCHAR(500)=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        DECLARE @OrderID INT,@EventNo INT,@OrderStatus VARCHAR(16);
+        SELECT @OrderID=s.OrderID,@OrderStatus=o.OrderStatus FROM dbo.Shipment s JOIN dbo.SalesOrder o ON o.OrderID=s.OrderID WHERE s.ShipmentID=@ShipmentID;
+        IF @OrderID IS NULL THROW 50201, 'Shipment not found.', 1;
+        IF @OrderStatus IN ('CANCELLED','EXPIRED','DELIVERED') OR @EventStatus='CREATED'
+            THROW 50108, 'R08: Cannot append events to a closed shipment or repeat CREATED.', 1;
+        SELECT @EventNo=MAX(EventNo)+1 FROM dbo.ShipmentEvent WHERE ShipmentID=@ShipmentID;
+        INSERT dbo.ShipmentEvent(ShipmentID,EventNo,EventTime,EventStatus,Location,Note) VALUES(@ShipmentID,@EventNo,@EventTime,@EventStatus,@Location,@Note);
+        IF @EventStatus='COLLECTED' EXEC dbo.usp_TransitionOrder @OrderID,'SHIPPED';
+        IF @EventStatus='DELIVERED' EXEC dbo.usp_TransitionOrder @OrderID,'DELIVERED';
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_CorrectShipmentEvent
+@ShipmentID INT, @EventNo INT, @Delete BIT=0, @EventTime DATETIME2(3)=NULL, @EventStatus VARCHAR(20)=NULL,
+@Location NVARCHAR(200)=NULL, @Note NVARCHAR(500)=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        IF @Delete=1 DELETE dbo.ShipmentEvent WHERE ShipmentID=@ShipmentID AND EventNo=@EventNo;
+        ELSE UPDATE dbo.ShipmentEvent SET EventTime=@EventTime,EventStatus=@EventStatus,Location=@Location,Note=@Note WHERE ShipmentID=@ShipmentID AND EventNo=@EventNo;
+        IF @@ROWCOUNT=0 THROW 50201, 'Shipment event not found.', 1;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- ===== sql/04_procedures/06_after_sales.sql =====
+CREATE PROCEDURE dbo.usp_CreateReview
+@BuyerAccountID INT, @OrderID INT, @ProductID INT, @Rating INT, @CreatedAt DATETIME2(3), @ReviewID INT OUTPUT, @Comment NVARCHAR(2000)=NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        INSERT dbo.Review(OrderID,ProductID,BuyerAccountID,Rating,Comment,CreatedAt) VALUES(@OrderID,@ProductID,@BuyerAccountID,@Rating,@Comment,@CreatedAt);
+        SET @ReviewID=CONVERT(INT,SCOPE_IDENTITY());
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_CreateReturnRequest
+@BuyerAccountID INT, @OrderID INT, @Reason NVARCHAR(500), @RequestedAt DATETIME2(3), @Lines dbo.ReturnLineInput READONLY, @ReturnID INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        IF NOT EXISTS (SELECT 1 FROM dbo.SalesOrder WHERE OrderID=@OrderID AND BuyerAccountID=@BuyerAccountID AND CreatedAt<=@RequestedAt)
+            THROW 50112, 'R12: Only the original buyer may request a return for this order.', 1;
+        IF NOT EXISTS(SELECT 1 FROM @Lines) THROW 50112, 'R12: Return request must contain at least one line.', 1;
+        IF EXISTS (SELECT 1 FROM @Lines l LEFT JOIN dbo.OrderItem oi ON oi.OrderID=@OrderID AND oi.LineNo=l.LineNo WHERE oi.OrderID IS NULL)
+            THROW 50112, 'R12: Return request references a missing original order line.', 1;
+        INSERT dbo.ReturnRequest(OrderID,Reason,Status,RequestedAt,RefundAmount) VALUES(@OrderID,@Reason,'REQUESTED',@RequestedAt,0);
+        SET @ReturnID=CONVERT(INT,SCOPE_IDENTITY());
+        INSERT dbo.ReturnItem(ReturnID,OrderID,LineNo,RequestedQty,ApprovedQty) SELECT @ReturnID,@OrderID,LineNo,RequestedQty,0 FROM @Lines;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+CREATE PROCEDURE dbo.usp_ApproveReturn
+@ShopID INT, @ReturnID INT, @Status VARCHAR(16), @RefundAmount DECIMAL(19,0), @Approvals dbo.ReturnApprovalInput READONLY
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+    SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        EXEC dbo.usp_AcquireWriteLock;
+        DECLARE @OldStatus VARCHAR(16);
+        SELECT @OldStatus=r.Status FROM dbo.ReturnRequest r JOIN dbo.SalesOrder o ON o.OrderID=r.OrderID WHERE r.ReturnID=@ReturnID AND o.ShopID=@ShopID;
+        IF @OldStatus IS NULL THROW 50112, 'R12: Return request must belong to the processing shop.', 1;
+        IF @Status IS NULL OR NOT ((@OldStatus='REQUESTED' AND @Status IN ('APPROVED','REJECTED')) OR (@OldStatus='APPROVED' AND @Status IN ('APPROVED','COMPLETED')))
+            THROW 50112, 'Return status transition is not allowed.', 1;
+        IF EXISTS (SELECT LineNo FROM @Approvals EXCEPT SELECT LineNo FROM dbo.ReturnItem WHERE ReturnID=@ReturnID)
+         OR EXISTS (SELECT LineNo FROM dbo.ReturnItem WHERE ReturnID=@ReturnID EXCEPT SELECT LineNo FROM @Approvals)
+            THROW 50112, 'Approval must specify exactly the lines of the return request.', 1;
+        IF @Status='REJECTED' AND EXISTS (SELECT 1 FROM @Approvals WHERE ApprovedQty<>0) THROW 50110, 'Rejected return must approve zero units.', 1;
+        IF @Status IN ('APPROVED','COMPLETED') AND NOT EXISTS (SELECT 1 FROM @Approvals WHERE ApprovedQty>0) THROW 50110, 'Approved return must contain an approved quantity.', 1;
+        IF @Status='COMPLETED' AND (EXISTS(SELECT 1 FROM @Approvals a JOIN dbo.ReturnItem i ON i.ReturnID=@ReturnID AND i.LineNo=a.LineNo WHERE a.ApprovedQty<>i.ApprovedQty)
+            OR EXISTS (SELECT 1 FROM dbo.ReturnRequest WHERE ReturnID=@ReturnID AND RefundAmount<>@RefundAmount))
+            THROW 50110, 'Completion must preserve the approved quantities and refund amount.', 1;
+        UPDATE i SET ApprovedQty=a.ApprovedQty FROM dbo.ReturnItem i JOIN @Approvals a ON a.LineNo=i.LineNo WHERE i.ReturnID=@ReturnID;
+        UPDATE dbo.ReturnRequest SET Status=@Status,RefundAmount=@RefundAmount WHERE ReturnID=@ReturnID;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH;
+END;
+GO
+
+-- ===== sql/05_permissions.sql =====
+CREATE ROLE shopee_writer AUTHORIZATION dbo;
+GO
+CREATE ROLE shopee_app AUTHORIZATION dbo;
+GO
+-- Never grant either role db_owner or db_datawriter. Do not combine the roles.
+DENY INSERT, UPDATE, DELETE ON SCHEMA::dbo TO shopee_writer;
+DENY INSERT, UPDATE, DELETE ON SCHEMA::dbo TO shopee_app;
+GO
+GRANT SELECT ON SCHEMA::dbo TO shopee_writer;
+GRANT SELECT ON dbo.Product TO shopee_app;
+GRANT SELECT ON dbo.Category TO shopee_app;
+GRANT SELECT ON dbo.Shop TO shopee_app;
+GO
+GRANT EXECUTE, REFERENCES ON TYPE::dbo.OrderLineInput TO shopee_writer;
+GRANT EXECUTE, REFERENCES ON TYPE::dbo.ProductImageInput TO shopee_writer;
+GRANT EXECUTE, REFERENCES ON TYPE::dbo.ReturnLineInput TO shopee_writer;
+GRANT EXECUTE, REFERENCES ON TYPE::dbo.ReturnApprovalInput TO shopee_writer;
+GO
+-- Explicit grants below. Helper procedures stay private; ownership chaining handles calls.
+GRANT EXECUTE ON dbo.usp_CreateAccount TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_CreateBuyerWithCart TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_CreateSellerProfile TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_SetAccountStatus TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_SaveAddress TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_DeleteAddress TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_CreateShop TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_SetShopStatus TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_CreateCategory TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_SetCategoryParent TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_CreateProductBundle TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_ReplaceProductImages TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_UpdateProduct TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_SaveVoucher TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_SetCartItem TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_PlaceOrder TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_TransitionOrder TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_CreateCarrier TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_SetCarrierConfig TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_CreatePaymentAttempt TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_SetPaymentStatus TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_CreateShipment TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_AppendShipmentEvent TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_CorrectShipmentEvent TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_CreateReview TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_CreateReturnRequest TO shopee_writer;
+GRANT EXECUTE ON dbo.usp_ApproveReturn TO shopee_writer;
+GO

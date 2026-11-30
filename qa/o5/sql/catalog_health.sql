@@ -1,0 +1,13 @@
+SET NOCOUNT ON;
+IF DB_NAME() NOT LIKE 'ShopeeDB[_]O5[_]%' THROW 51400,'O5 scratch only.',1;
+IF EXISTS(SELECT 1 FROM sys.foreign_keys WHERE is_disabled=1 OR is_not_trusted=1) THROW 51402,'Disabled or untrusted FK.',1;
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE is_disabled=1 OR is_not_trusted=1) THROW 51403,'Disabled or untrusted CHECK.',1;
+IF EXISTS(SELECT 1 FROM sys.triggers WHERE parent_class=1 AND is_disabled=1) THROW 51404,'Disabled table trigger.',1;
+IF EXISTS(SELECT 1 FROM sys.indexes WHERE is_unique=1 AND is_disabled=1) THROW 51405,'Disabled unique index.',1;
+IF (SELECT COUNT(*) FROM sys.indexes WHERE has_filter=1 AND is_unique=1 AND is_disabled=0)<>4 THROW 51406,'Expected four filtered unique indexes.',1;
+IF (SELECT COUNT(*) FROM sys.tables WHERE is_ms_shipped=0)<>22 THROW 51407,'Expected 22 tables.',1;
+IF (SELECT COUNT(*) FROM sys.procedures WHERE is_ms_shipped=0)<>34 THROW 51408,'Expected 34 procedures.',1;
+IF (SELECT COUNT(*) FROM sys.objects WHERE type='FN' AND is_ms_shipped=0)<>2 THROW 51409,'Expected two scalar functions.',1;
+IF (SELECT COUNT(*) FROM sys.triggers WHERE parent_class=1 AND is_ms_shipped=0)<>12 THROW 51410,'Expected 12 table triggers.',1;
+DBCC CHECKDB WITH NO_INFOMSGS, ALL_ERRORMSGS;
+SELECT 'PASS: O5 catalogue integrity and DBCC CHECKDB' AS Result;

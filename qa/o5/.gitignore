@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+browser/node_modules/
+evidence/*
+!evidence/preparation/
+!evidence/preparation/**

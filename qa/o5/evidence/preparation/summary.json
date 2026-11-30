@@ -1,0 +1,76 @@
+{
+  "run_id": "20261130_154216_e91a50",
+  "mode": "offline",
+  "updated_utc": "2026-11-30T15:42:18.116449+00:00",
+  "baseline_manifest_sha256": "08615dd04ddaf6dba3cb0580735ad875315857e43f900fe4a29c8592226003f7",
+  "scratch_databases": {},
+  "summary": {
+    "PASS": 4,
+    "FAIL": 0,
+    "BLOCKED": 0,
+    "NOT_RUN": 6
+  },
+  "acceptance": "NOT_FULLY_ACCEPTED",
+  "results": [
+    {
+      "name": "Baseline and reference audit",
+      "status": "PASS",
+      "detail": "static_checks.log",
+      "utc": "2026-11-30T15:42:17.412981+00:00"
+    },
+    {
+      "name": "Node unit tests",
+      "status": "PASS",
+      "detail": "unit.log",
+      "utc": "2026-11-30T15:42:17.529012+00:00"
+    },
+    {
+      "name": "Frontend client unit tests",
+      "status": "PASS",
+      "detail": "frontend_unit.log",
+      "utc": "2026-11-30T15:42:17.695191+00:00"
+    },
+    {
+      "name": "Source syntax",
+      "status": "PASS",
+      "detail": "13 JS/MJS syntax checks and four JSON manifests; JSX build is a separate stage.",
+      "utc": "2026-11-30T15:42:18.113520+00:00"
+    },
+    {
+      "name": "SQL rule regression",
+      "status": "NOT_RUN",
+      "detail": "Offline mode. Use --full on a configured local machine.",
+      "utc": "2026-11-30T15:42:18.113841+00:00"
+    },
+    {
+      "name": "SQL graded regression",
+      "status": "NOT_RUN",
+      "detail": "Offline mode. Use --full on a configured local machine.",
+      "utc": "2026-11-30T15:42:18.114595+00:00"
+    },
+    {
+      "name": "Two-session business races",
+      "status": "NOT_RUN",
+      "detail": "Offline mode. Use --full on a configured local machine.",
+      "utc": "2026-11-30T15:42:18.115063+00:00"
+    },
+    {
+      "name": "HTTP contract test",
+      "status": "NOT_RUN",
+      "detail": "Offline mode. Use --full on a configured local machine.",
+      "utc": "2026-11-30T15:42:18.115419+00:00"
+    },
+    {
+      "name": "Vite production build",
+      "status": "NOT_RUN",
+      "detail": "Offline mode. Use --full on a configured local machine.",
+      "utc": "2026-11-30T15:42:18.115828+00:00"
+    },
+    {
+      "name": "Real HTTP / Chromium / final fingerprint",
+      "status": "NOT_RUN",
+      "detail": "Offline mode. Use --full on a configured local machine.",
+      "utc": "2026-11-30T15:42:18.116433+00:00"
+    }
+  ]
+}
