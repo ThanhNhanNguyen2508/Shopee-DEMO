@@ -3,7 +3,7 @@
 import argparse, datetime as dt, hashlib, json, os, pathlib, re, secrets, shutil, socket, subprocess, sys, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from race_cases import case
-ROOT=pathlib.Path(__file__).resolve().parents[2]; QA=ROOT/'qa/o5'
+ROOT=pathlib.Path(__file__).resolve().parents[3]; QA=ROOT/'TV5_AfterSales_Kien/qa/o5'
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--full',action='store_true',help='Run real SQL Server, HTTP and Chromium suites on fresh scratch databases.')
 parser.add_argument('--server',default='localhost,1433',help='sqlcmd server, e.g. localhost,1433 or .\\SQLEXPRESS')
@@ -74,32 +74,32 @@ def fingerprint(db,name):
 def offline():
     good=stage('Baseline and reference audit',lambda:(command([sys.executable,QA/'static_checks.py'],'static_checks'),'static_checks.log')[1])
     if not node: add('Node unit tests','BLOCKED','Node.js 22+ not installed.');return False
-    good=stage('Node unit tests',lambda:(command([node,'--test','backend/tests/unit.test.mjs'],'unit'),'unit.log')[1]) and good
+    good=stage('Node unit tests',lambda:(command([node,'--test','TV3_Purchasing_Nhan/backend/tests/unit.test.mjs'],'unit'),'unit.log')[1]) and good
     good=stage('Frontend client unit tests',lambda:(command([node,'--test',QA/'frontend_client.test.mjs'],'frontend_unit'),'frontend_unit.log')[1]) and good
     def syntax():
-        modules=list((ROOT/'backend/src').glob('*.js'))+list((ROOT/'backend/tests').glob('*.mjs'))+list((ROOT/'frontend/src').glob('*.js'))+[ROOT/'frontend/vite.config.js',QA/'live_regression.mjs',QA/'browser/e2e.mjs',QA/'frontend_client.test.mjs']
+        modules=list((ROOT/'TV3_Purchasing_Nhan/backend/src').glob('*.js'))+list((ROOT/'TV3_Purchasing_Nhan/backend/tests').glob('*.mjs'))+list((ROOT/'shared/frontend/src').glob('*.js'))+[ROOT/'shared/frontend/vite.config.js',QA/'live_regression.mjs',QA/'browser/e2e.mjs',QA/'frontend_client.test.mjs']
         for i,p in enumerate(modules): command([node,'--check',p],f'syntax_{i:02}')
-        for p in [ROOT/'package.json',ROOT/'frontend/package.json',ROOT/'backend/package.json',QA/'browser/package.json']:json.loads(p.read_text())
+        for p in [ROOT/'package.json',ROOT/'shared/frontend/package.json',ROOT/'TV3_Purchasing_Nhan/backend/package.json',QA/'browser/package.json']:json.loads(p.read_text())
         return f'{len(modules)} JS/MJS syntax checks and four JSON manifests; JSX build is a separate stage.'
     return stage('Source syntax',syntax) and good
 
 def rule_tests():
-    db=dbs['Rules']; fresh(db,'sql/06_tests/00_build_scratch.sql','rules_build')
-    for path,name in [('01_smoke_scratch.sql','rules_smoke'),('03_permissions_scratch.sql','rules_permissions'),('04_verify_scratch.sql','rules_verify')]: inherited('sql/06_tests/'+path,db,name)
+    db=dbs['Rules']; fresh(db,'shared/sql/06_tests/00_build_scratch.sql','rules_build')
+    for path,name in [('01_smoke_scratch.sql','rules_smoke'),('03_permissions_scratch.sql','rules_permissions'),('04_verify_scratch.sql','rules_verify')]: inherited('shared/sql/06_tests/'+path,db,name)
     log=(E/'rules_smoke.log').read_text(encoding='utf-8',errors='replace')
     if 'PASS: all scripted smoke assertions reached' not in log:raise RuntimeError('Smoke completion assertion missing')
     return 'rules_build/smoke/permissions/verify logs; R01–R17 operation tests.'
 def graded_tests():
-    db=dbs['App'];fresh(db,'sql/10_graded_tests/00_build_o3_scratch.sql','app_build')
-    inherited('sql/10_graded_tests/06_verify_baseline.sql',db,'baseline_before')
+    db=dbs['App'];fresh(db,'shared/sql/10_graded_tests/00_build_o3_scratch.sql','app_build')
+    inherited('shared/sql/10_graded_tests/06_verify_baseline.sql',db,'baseline_before')
     before=fingerprint(db,'fingerprint_before_sql')
-    inherited('sql/10_graded_tests/run_o3_tests.sql',db,'graded_regression')
+    inherited('shared/sql/10_graded_tests/run_o3_tests.sql',db,'graded_regression')
     after=fingerprint(db,'fingerprint_after_sql')
     if before!=after:raise RuntimeError('Graded tests changed seeded row contents')
     sqlfile('catalog_health',(QA/'sql/catalog_health.sql').read_text(),db)
     return 'graded_regression.log; 6 inherited suites, 22 matching table hashes, catalogue/DBCC.'
 def race_tests():
-    db=dbs['Race'];fresh(db,'sql/10_graded_tests/00_build_o3_scratch.sql','race_build')
+    db=dbs['Race'];fresh(db,'shared/sql/10_graded_tests/00_build_o3_scratch.sql','race_build')
     ok=True
     for kind in ('SKU','STOCK','VOUCHER','PAYMENT','RETURN'):
         for rollback in (False,True):
@@ -112,7 +112,7 @@ def race_tests():
                 if 'O5-RACE-VERIFIED' not in sqlfile(name+'_verify',verify,db):raise RuntimeError('Missing final-state verification')
                 return 'Independent sqlcmd sessions; overlap confirmed; final state verified.'
             ok=stage(name,one) and ok
-    inherited('sql/06_tests/02_invariants.sql',db,'race_invariants')
+    inherited('shared/sql/06_tests/02_invariants.sql',db,'race_invariants')
     if not ok:raise RuntimeError('One or more races failed; see individual stages.')
     return '10 races, commit and rollback for SKU, R04, R11, R14, R10; invariant audit.'
 
@@ -121,14 +121,14 @@ def available_port():
 
 def app_tests():
     db=dbs['App']; before=fingerprint(db,'fingerprint_before_app')
-    inherited('sql/11_application/02_map_app_login_scratch.sql',db,'app_login')
+    inherited('TV3_Purchasing_Nhan/sql/11_application/02_map_app_login_scratch.sql',db,'app_login')
     # The preserved backend .env can point to ShopeeDB. Explicit process env overrides it.
     env=os.environ.copy();env.update(DB_DATABASE=db,PORT=str(available_port()),O5_DATABASE=db,O5_EVIDENCE_DIR=str(E/'screenshots'))
     env['O5_BASE_URL']='http://127.0.0.1:'+env['PORT']
     log=E/'app_server.log'; server=None; ok=True
     try:
         with log.open('wb') as out:
-            server=subprocess.Popen([node,'--env-file-if-exists=.env','src/server.js'],cwd=ROOT/'backend',env=env,stdout=out,stderr=subprocess.STDOUT)
+            server=subprocess.Popen([node,'--env-file-if-exists=.env','src/server.js'],cwd=ROOT/'TV3_Purchasing_Nhan/backend',env=env,stdout=out,stderr=subprocess.STDOUT)
             deadline=time.monotonic()+35;last=''
             while time.monotonic()<deadline:
                 if server.poll() is not None: raise RuntimeError('Backend exited; see app_server.log')
@@ -149,7 +149,7 @@ def app_tests():
             except subprocess.TimeoutExpired:server.kill();server.wait()
     after=fingerprint(db,'fingerprint_after_app')
     if before!=after:raise RuntimeError('Application tests altered baseline row contents; inspect scratch database.')
-    inherited('sql/10_graded_tests/06_verify_baseline.sql',db,'baseline_after_app')
+    inherited('shared/sql/10_graded_tests/06_verify_baseline.sql',db,'baseline_after_app')
     if not ok:raise RuntimeError('HTTP or browser test failed; baseline comparison still executed.')
     return 'Full before/after table contents identical; exact O2 verification repeated.'
 
@@ -166,7 +166,7 @@ def main():
     # No package installation or remote downloads are performed implicitly.
     if not (ROOT/'node_modules/express').exists() or not (QA/'browser/node_modules/playwright').exists():
         add('Runtime prerequisites','BLOCKED','Install root npm dependencies and qa/o5/browser dependencies; install Chromium. See START_HERE_O1_O2_O3_O4_O5.md.');return 1
-    good=stage('HTTP contract test',lambda:(command([node,'--test','backend/tests/http.test.mjs'],'http_contract'),'http_contract.log')[1]) and good
+    good=stage('HTTP contract test',lambda:(command([node,'--test','TV3_Purchasing_Nhan/backend/tests/http.test.mjs'],'http_contract'),'http_contract.log')[1]) and good
     good=stage('Vite production build',lambda:(command([npm,'run','build'],'vite_build'),'vite_build.log')[1]) and good
     rules=stage('SQL rule regression',rule_tests);graded=stage('SQL graded regression',graded_tests);races=stage('Two-session business races',race_tests)
     if graded and good:app=stage('Application integration and data restoration',app_tests)

@@ -1,14 +1,26 @@
 from pathlib import Path
 import hashlib,json,re,collections
-ROOT=Path(__file__).resolve().parents[2]
+ROOT=Path(__file__).resolve().parents[3]
 
 def check():
-    expected=json.loads((ROOT/'qa/o5/baseline_sha256.json').read_text())
+    base=ROOT/'TV5_AfterSales_Kien/qa/o5'
+    expected=json.loads((base/'baseline_sha256.json').read_text())
     assert len(expected)==98
+    # Migration-aware (EXC-3): every original baseline path is verified at its approved destination.
+    # migration_map.json is traceable to move_map.csv; expected hashes come from the approved patches, not from the migrated tree.
+    mig=json.loads((base/'migration_map.json').read_text())['entries']
+    assert set(mig)==set(expected), 'migration map must cover exactly the 98 baseline entries'
+    dests=[e['destination'] for e in mig.values()]
+    assert len(set(dests))==len(dests), 'duplicate destination in migration map'
     for p,h in expected.items():
-        assert hashlib.sha256((ROOT/p).read_bytes()).hexdigest()==h, f'Baseline changed: {p}'
-    print('PASS: 98 baseline files SHA-256 unchanged')
-    m=json.loads((ROOT/'docs/O2_expected_manifest.json').read_text())
+        e=mig[p]
+        assert e['original_sha256']==h, f'Migration map disagrees with baseline manifest: {p}'
+        if e['status']!='PATH_UPDATE_REQUIRED': assert e['expected_sha256']==h, f'Unmodified file must keep its original hash: {p}'
+        f=ROOT/e['destination']
+        assert f.is_file(), f'Missing migrated file: {p} -> '+e['destination']
+        assert hashlib.sha256(f.read_bytes()).hexdigest()==e['expected_sha256'], f'Baseline changed: {p}'
+    print('PASS: 98 baseline files SHA-256 verified through approved destinations (migration-aware)')
+    m=json.loads((ROOT/'shared/docs/O2_expected_manifest.json').read_text())
     counts=m['counts']; assert len(counts)==22 and min(counts.values())>=5 and sum(counts.values())==253
     orders={o['order']:o for o in m['orders']}; variants={i:v for i,v in enumerate(m['variants'],1)}
     assert len(orders)==12 and len(variants)==20
@@ -36,10 +48,10 @@ def check():
             assert 0<=l['approved']<=l['requested']; approved[r['order'],l['line']]+=l['approved']
     for (o,l),q in approved.items(): assert q<=orders[o]['lines'][l-1][1]
     print('PASS: reference manifest row counts, 12 amounts, 20 stocks, 16 payments, 7 return lines, gross total')
-    smoke=(ROOT/'sql/06_tests/01_smoke_scratch.sql').read_text()
+    smoke=(ROOT/'shared/sql/06_tests/01_smoke_scratch.sql').read_text()
     assert all(re.search(r'PASS:[^\n]*\bR%02d\b'%i,smoke) for i in range(1,18))
     print('PASS: smoke script has PASS assertions tagged R01–R17 (source coverage only)')
-    db=(ROOT/'backend/src/db.js').read_text()
+    db=(ROOT/'TV3_Purchasing_Nhan/backend/src/db.js').read_text()
     for name in ['InsertProductVariant','UpdateProductVariant','DeleteProductVariant','SearchProductVariants','GetShopSalesReport']:
         assert "'usp_"+name+"'" in db
     assert not re.search(r'\b(?:INSERT INTO|UPDATE dbo\.|DELETE FROM)\b',db,re.I)

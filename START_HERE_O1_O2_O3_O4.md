@@ -2,25 +2,25 @@
 
 CO2014 Database Systems Lab · SQL Server 2019/2022 · Node.js 22+ · Express · mssql · React · Vite
 
-This archive adds a working application source implementation to the accepted O1–O3 package. The original database scripts, dataset, SQL contracts and tests are preserved. No database schema or business rule changes are needed. No fake data or mock mode is used in the running app. O4 covers Tasks 3.1–3.3, not a full marketplace. Actual local runtime acceptance remains required (see `docs/O4_VALIDATION.md`).
+This archive adds a working application source implementation to the accepted O1–O3 package. The original database scripts, dataset, SQL contracts and tests are preserved. No database schema or business rule changes are needed. No fake data or mock mode is used in the running app. O4 covers Tasks 3.1–3.3, not a full marketplace. Actual local runtime acceptance remains required (see `TV3_Purchasing_Nhan/docs/O4_VALIDATION.md`).
 
 ## 1. Database setup
 
-**Existing accepted database:** keep `ShopeeDB`; do not rebuild or reseed. Run `sql/verify_o3.sql` if needed. Use the accepted O1–O3 guide for database verification.
+**Existing accepted database:** keep `ShopeeDB`; do not rebuild or reseed. Run `shared/sql/verify_o3.sql` if needed. Use the accepted O1–O3 guide for database verification.
 
-**Fresh machine:** install SQL Server Database Engine and SSMS. Open `sql/build_o1_o2_o3.sql`, enable Query > SQLCMD Mode and execute. It refuses a nonempty database; do not drop a database just to run the app. Run `sql/verify_o3.sql` and `sql/08_seed_tests/01_verify_o2.sql` on a fresh seed.
+**Fresh machine:** install SQL Server Database Engine and SSMS. Open `shared/sql/build_o1_o2_o3.sql`, enable Query > SQLCMD Mode and execute. It refuses a nonempty database; do not drop a database just to run the app. Run `shared/sql/verify_o3.sql` and `shared/sql/08_seed_tests/01_verify_o2.sql` on a fresh seed.
 
 **Application connection (one-time administrator setup):**
 1. In SSMS, use a dedicated local SQL Server authentication login named `shopee_app_login` with a strong password. Under Security > Logins > New Login, choose SQL Server authentication. Keep only the public server role, and do not grant admin, db_owner, db_datawriter, or shopee_writer. If SQL authentication is disabled, enable SQL Server and Windows Authentication mode in server properties and restart the instance. Do not enable remote access just for this lab.
 2. Enable TCP/IP for the local SQL Server instance using SQL Server Configuration Manager, choose a local TCP port (1433 is the default example), and restart the instance if configuration changes. For named instances, a fixed port is easiest. Alternatively use DB_INSTANCE and SQL Browser. Confirm the port actually belongs to your instance. The app uses SQL authentication over TCP, not Windows integrated authentication.
-3. As deployment administrator, run `sql/11_application/01_map_app_login.sql` in SSMS. It maps the existing login to the existing `shopee_app` role; it does not grant DML or modify data. For scratch testing, run `02_map_app_login_scratch.sql` instead after creating `ShopeeDB_O3_Test`.
-4. Create `backend/.env` from `backend/.env.example`. Fill in DB_SERVER, DB_PORT (or DB_INSTANCE), DB_DATABASE, DB_USER and DB_PASSWORD. Quote password values in the env file if they contain spaces or #. Keep the file private. `DB_TRUST_SERVER_CERTIFICATE=true` is only for local development with a self-signed certificate; use a trusted certificate and false outside the lab.
+3. As deployment administrator, run `TV3_Purchasing_Nhan/sql/11_application/01_map_app_login.sql` in SSMS. It maps the existing login to the existing `shopee_app` role; it does not grant DML or modify data. For scratch testing, run `02_map_app_login_scratch.sql` instead after creating `ShopeeDB_O3_Test`.
+4. Create `TV3_Purchasing_Nhan/backend/.env` from `TV3_Purchasing_Nhan/backend/.env.example`. Fill in DB_SERVER, DB_PORT (or DB_INSTANCE), DB_DATABASE, DB_USER and DB_PASSWORD. Quote password values in the env file if they contain spaces or #. Keep the file private. `DB_TRUST_SERVER_CERTIFICATE=true` is only for local development with a self-signed certificate; use a trusted certificate and false outside the lab.
 
 PowerShell, from the extracted `Shopee_O1` folder:
 
 ```powershell
-Copy-Item backend/.env.example backend/.env
-notepad backend/.env
+Copy-Item TV3_Purchasing_Nhan/backend/.env.example TV3_Purchasing_Nhan/backend/.env
+notepad TV3_Purchasing_Nhan/backend/.env
 npm install
 ```
 
@@ -37,7 +37,7 @@ npm run dev:api
 npm run dev:web
 ```
 
-Open http://127.0.0.1:5173. Backend: http://127.0.0.1:3001/api/health. The default Vite proxy assumes port 3001; if you change the backend port, also change the proxy target in `frontend/vite.config.js`.
+Open http://127.0.0.1:5173. Backend: http://127.0.0.1:3001/api/health. The default Vite proxy assumes port 3001; if you change the backend port, also change the proxy target in `shared/frontend/vite.config.js`.
 
 Single-server mode (after npm install):
 
@@ -62,7 +62,7 @@ npm run test:api  # HTTP route test with injected database double (requires npm 
 npm run build     # actual Vite production build
 ```
 
-For the live API test, create a separate seeded `ShopeeDB_O3_Test` using `sql/10_graded_tests/00_build_o3_scratch.sql` (SQLCMD Mode), map the app login with `sql/11_application/02_map_app_login_scratch.sql`, set DB_DATABASE=ShopeeDB_O3_Test in backend/.env, restart the backend, then run `npm run test:live`. The test refuses to write to the main database and cleans up its temporary SKU. Identity counters may advance. Use only a dedicated test database. Restore DB_DATABASE=ShopeeDB afterward and restart the backend. Follow `docs/O4_DEMO_AND_ACCEPTANCE.md` for browser and SQL verification. No runtime test is claimed to have passed unless explicitly listed in O4_VALIDATION.md.
+For the live API test, create a separate seeded `ShopeeDB_O3_Test` using `shared/sql/10_graded_tests/00_build_o3_scratch.sql` (SQLCMD Mode), map the app login with `TV3_Purchasing_Nhan/sql/11_application/02_map_app_login_scratch.sql`, set DB_DATABASE=ShopeeDB_O3_Test in TV3_Purchasing_Nhan/backend/.env, restart the backend, then run `npm run test:live`. The test refuses to write to the main database and cleans up its temporary SKU. Identity counters may advance. Use only a dedicated test database. Restore DB_DATABASE=ShopeeDB afterward and restart the backend. Follow `TV3_Purchasing_Nhan/docs/O4_DEMO_AND_ACCEPTANCE.md` for browser and SQL verification. No runtime test is claimed to have passed unless explicitly listed in O4_VALIDATION.md.
 
 ## 5. Troubleshooting
 
@@ -77,4 +77,4 @@ For the live API test, create a separate seeded `ShopeeDB_O3_Test` using `sql/10
 | Duplicate SKU / cannot delete | Expected SQL business error; read the message and choose valid values. |
 | No package install | Check internet/proxy and Node version; no offline dependencies are bundled. |
 
-Use `docs/O4_API_CONTRACT.md` for endpoint details and `docs/O4_VALIDATION.md` for limitations and actual offline test results.
+Use `TV3_Purchasing_Nhan/docs/O4_API_CONTRACT.md` for endpoint details and `TV3_Purchasing_Nhan/docs/O4_VALIDATION.md` for limitations and actual offline test results.

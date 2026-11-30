@@ -2,15 +2,15 @@
   "name": "shopee-database-assignment2",
   "private": true,
   "version": "1.0.0",
-  "workspaces": ["backend", "frontend"],
+  "workspaces": ["TV3_Purchasing_Nhan/backend", "shared/frontend"],
   "engines": {"node": ">=22"},
   "scripts": {
-    "dev:api": "npm run dev -w backend",
-    "dev:web": "npm run dev -w frontend",
-    "build": "npm run build -w frontend",
-    "start": "npm run start -w backend",
-    "test": "node --test backend/tests/unit.test.mjs",
-    "test:api": "node --test backend/tests/http.test.mjs",
-    "test:live": "node --test backend/tests/live.test.mjs"
+    "dev:api": "npm run dev -w TV3_Purchasing_Nhan/backend",
+    "dev:web": "npm run dev -w shared/frontend",
+    "build": "npm run build -w shared/frontend",
+    "start": "npm run start -w TV3_Purchasing_Nhan/backend",
+    "test": "node --test TV3_Purchasing_Nhan/backend/tests/unit.test.mjs",
+    "test:api": "node --test TV3_Purchasing_Nhan/backend/tests/http.test.mjs",
+    "test:live": "node --test TV3_Purchasing_Nhan/backend/tests/live.test.mjs"
   }
 }

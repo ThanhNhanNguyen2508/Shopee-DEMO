@@ -8,30 +8,30 @@ O1 is preserved from the supplied ZIP. O2 adds a complete, deterministic dataset
 
 ### A. New, empty SQL Server development database
 
-1. Open `sql/build_o1_o2.sql` in SSMS and enable **Query → SQLCMD Mode**. Execute once. This self-contained file builds O1 and then seeds O2; it needs no relative-path settings.
-2. Run `sql/verify_o1.sql` to confirm schema metadata (22 tables, 150 columns, constraints and objects).
-3. Run `sql/08_seed_tests/01_verify_o2.sql` to confirm the exact baseline, financial totals, stock ledger, payment history, return quantities and current-state invariants. Expected total: 253.
-4. Run `sql/08_seed_tests/02_demo_queries.sql` to explore the marketplace records and analytics.
+1. Open `shared/sql/build_o1_o2.sql` in SSMS and enable **Query → SQLCMD Mode**. Execute once. This self-contained file builds O1 and then seeds O2; it needs no relative-path settings.
+2. Run `shared/sql/verify_o1.sql` to confirm schema metadata (22 tables, 150 columns, constraints and objects).
+3. Run `shared/sql/08_seed_tests/01_verify_o2.sql` to confirm the exact baseline, financial totals, stock ledger, payment history, return quantities and current-state invariants. Expected total: 253.
+4. Run `shared/sql/08_seed_tests/02_demo_queries.sql` to explore the marketplace records and analytics.
 
 ### B. O1 is already installed and all 22 tables are empty
 
-Open and execute `sql/seed_all.sql` as the database owner, in a fresh SSMS session without an open transaction. No SQLCMD mode is needed for this file. Then run steps 2–4 above. **Do not run the O1 build again.**
+Open and execute `shared/sql/seed_all.sql` as the database owner, in a fresh SSMS session without an open transaction. No SQLCMD mode is needed for this file. Then run steps 2–4 above. **Do not run the O1 build again.**
 
 ### C. Existing database has data
 
-Do not overwrite it. O2 intentionally refuses any non-empty table, including a partially seeded database. For a safe, separate trial, execute `sql/08_seed_tests/00_build_o1_o2_scratch.sql` in SQLCMD mode; it uses `ShopeeDB_O2_Test`, not `ShopeeDB`. Then execute `sql/08_seed_tests/03_verify_o2_scratch.sql`. A repeat build is rejected if the scratch database is populated. No DROP, TRUNCATE, constraint disabling or deletion of existing data is performed by these build/seed files.
+Do not overwrite it. O2 intentionally refuses any non-empty table, including a partially seeded database. For a safe, separate trial, execute `shared/sql/08_seed_tests/00_build_o1_o2_scratch.sql` in SQLCMD mode; it uses `ShopeeDB_O2_Test`, not `ShopeeDB`. Then execute `shared/sql/08_seed_tests/03_verify_o2_scratch.sql`. A repeat build is rejected if the scratch database is populated. No DROP, TRUNCATE, constraint disabling or deletion of existing data is performed by these build/seed files.
 
 ### CLI alternative (Windows integrated authentication)
 
 Run from the extracted package directory; replace localhost with your SQL Server instance name.
 
 ```powershell
-sqlcmd -S localhost -E -b -i sql/build_o1_o2.sql
-sqlcmd -S localhost -E -b -i sql/verify_o1.sql
-sqlcmd -S localhost -E -b -i sql/08_seed_tests/01_verify_o2.sql
+sqlcmd -S localhost -E -b -i shared/sql/build_o1_o2.sql
+sqlcmd -S localhost -E -b -i shared/sql/verify_o1.sql
+sqlcmd -S localhost -E -b -i shared/sql/08_seed_tests/01_verify_o2.sql
 ```
 
-For path B, replace the first command with `sqlcmd -S localhost -E -b -i sql/seed_all.sql`.
+For path B, replace the first command with `sqlcmd -S localhost -E -b -i shared/sql/seed_all.sql`.
 
 ## What to expect
 
@@ -53,13 +53,13 @@ For path B, replace the first command with `sqlcmd -S localhost -E -b -i sql/see
 
 | Path | Purpose |
 |---|---|
-| `sql/build_o1_o2.sql` | All-in-one O1 + O2 installer |
-| `sql/seed_all.sql` | Atomic seed for a clean existing O1 database |
-| `sql/07_seed/` | Six ordered module fragments (not standalone) |
-| `sql/08_seed_tests/` | Baseline verification, demo queries and separate scratch build |
-| `docs/O2_DATASET.md` | Dataset design, expected figures and O3/O4 handoff |
-| `docs/O2_expected_manifest.json` | Expected baseline data from the offline reference model |
-| `docs/O2_STATIC_VALIDATION.md` | Static checks and pending runtime acceptance |
+| `shared/sql/build_o1_o2.sql` | All-in-one O1 + O2 installer |
+| `shared/sql/seed_all.sql` | Atomic seed for a clean existing O1 database |
+| `TV*_*/sql/07_seed/` and `shared/sql/07_seed/` | Six ordered module fragments (not standalone) |
+| `shared/sql/08_seed_tests/` | Baseline verification, demo queries and separate scratch build |
+| `shared/docs/O2_DATASET.md` | Dataset design, expected figures and O3/O4 handoff |
+| `shared/docs/O2_expected_manifest.json` | Expected baseline data from the offline reference model |
+| `shared/docs/O2_STATIC_VALIDATION.md` | Static checks and pending runtime acceptance |
 
 Original `README.md` is the historical O1 guide; its statement that O2 is excluded applies only to O1. This file is the current entry point.
 
@@ -69,4 +69,4 @@ All data is fictional, using non-routable `.invalid` domains, dummy phones, demo
 
 O2 runs in a single transaction under the O1 shared write lock. It invokes existing controlled procedures and leaves every constraint and trigger enabled. Only eight additional variants and one catalog price change use direct owner DML because the graded O3 SKU procedures do not exist yet; those writes run under the same transaction and triggers. Do not expose direct DML to the application.
 
-**Source and offline reference checks are complete; live SQL Server execution is not verified in the authoring environment.** Run the scripts above on your local instance before runtime acceptance. The exact baseline checks intentionally fail after data-changing O3/O4 demos; use O1 `sql/06_tests/02_invariants.sql` for ongoing consistency checks, or use a new disposable baseline database for repeatable demos.
+**Source and offline reference checks are complete; live SQL Server execution is not verified in the authoring environment.** Run the scripts above on your local instance before runtime acceptance. The exact baseline checks intentionally fail after data-changing O3/O4 demos; use O1 `shared/sql/06_tests/02_invariants.sql` for ongoing consistency checks, or use a new disposable baseline database for repeatable demos.

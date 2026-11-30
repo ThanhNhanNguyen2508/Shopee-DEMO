@@ -1,0 +1,594 @@
+{
+ "description": "Maps the 98 historical baseline entries (qa/o5/baseline_sha256.json, source commit 5e76649fc74aa48468ce2960972679fb1ca829e1) to their approved post-migration paths. expected_sha256 equals the original hash for relocated-only files and the independently frozen patch hash for approved path-updated files.",
+ "source_commit": "5e76649fc74aa48468ce2960972679fb1ca829e1",
+ "entries": {
+  ".gitignore": {
+   "destination": ".gitignore",
+   "status": "KEEP_SHARED",
+   "original_sha256": "34dcdf4dd59a0c970881d2068a2c2e8d47bd2da04ad7b587d1411d10706bde57",
+   "expected_sha256": "34dcdf4dd59a0c970881d2068a2c2e8d47bd2da04ad7b587d1411d10706bde57"
+  },
+  "README.md": {
+   "destination": "README.md",
+   "status": "PATH_UPDATE_REQUIRED",
+   "original_sha256": "334aee27d9e0ad7810432dbef5199e30890b08b39153a054ca978b9e06525b5b",
+   "expected_sha256": "cc5a816ccac3d7d2619510a2737ac69f2bf2cef1f6e66380fd0f7f30645cb7f4"
+  },
+  "START_HERE_O1_O2.md": {
+   "destination": "START_HERE_O1_O2.md",
+   "status": "PATH_UPDATE_REQUIRED",
+   "original_sha256": "e33342c108c244a5d689a2325b6badfd9bb0f8e6a38348d556346b02ce356761",
+   "expected_sha256": "2ec2dd9a427292707adb8dfa67f3a2f8b0971562f142a9e7858e096781ec5bf0"
+  },
+  "START_HERE_O1_O2_O3.md": {
+   "destination": "START_HERE_O1_O2_O3.md",
+   "status": "PATH_UPDATE_REQUIRED",
+   "original_sha256": "8641df4d6cd372e1e072be1f1293079a4068e9716b88ea2d00c60541025e6414",
+   "expected_sha256": "4aaad4d513e8745a90428fd854924a9afe47f872442a2176d220a4fdc14c51f2"
+  },
+  "START_HERE_O1_O2_O3_O4.md": {
+   "destination": "START_HERE_O1_O2_O3_O4.md",
+   "status": "PATH_UPDATE_REQUIRED",
+   "original_sha256": "a0944fafdc8f3c7f8bcf8590273f11703c26a9ca3cffc504e9ca26712c0dc188",
+   "expected_sha256": "78c43770d49a33da5a5a840a34706de65636cd1961f5047be903a5b4611a766a"
+  },
+  "backend/.env.example": {
+   "destination": "TV3_Purchasing_Nhan/backend/.env.example",
+   "status": "MOVE_ONLY",
+   "original_sha256": "619348a3af82374fab17d0a4948962643a3fd738faf5eb50968946c59d632698",
+   "expected_sha256": "619348a3af82374fab17d0a4948962643a3fd738faf5eb50968946c59d632698"
+  },
+  "backend/package.json": {
+   "destination": "TV3_Purchasing_Nhan/backend/package.json",
+   "status": "MOVE_ONLY",
+   "original_sha256": "e8170eab7b989f0cef8513eeeab70bc9007536e79a450a06948f29df887e4525",
+   "expected_sha256": "e8170eab7b989f0cef8513eeeab70bc9007536e79a450a06948f29df887e4525"
+  },
+  "backend/src/app.js": {
+   "destination": "TV3_Purchasing_Nhan/backend/src/app.js",
+   "status": "MOVE_ONLY",
+   "original_sha256": "6a6408dade6c7e2e7e0fbb7e6a0cc5bc604d07ea381012f56b1e486431264abb",
+   "expected_sha256": "6a6408dade6c7e2e7e0fbb7e6a0cc5bc604d07ea381012f56b1e486431264abb"
+  },
+  "backend/src/db.js": {
+   "destination": "TV3_Purchasing_Nhan/backend/src/db.js",
+   "status": "MOVE_ONLY",
+   "original_sha256": "55220e31a0f002b75ebc72aa95df862d5f144a965f8f732c1502c9500abb42bd",
+   "expected_sha256": "55220e31a0f002b75ebc72aa95df862d5f144a965f8f732c1502c9500abb42bd"
+  },
+  "backend/src/server.js": {
+   "destination": "TV3_Purchasing_Nhan/backend/src/server.js",
+   "status": "PATH_UPDATE_REQUIRED",
+   "original_sha256": "6d7322fdd91519c30f13c0becdd5b791044c359fd3f837dbacdd159e0d67dc8f",
+   "expected_sha256": "f545bb0544bec665c815995419bc5748867e4287d8eb28a76c714f75f0039bc9"
+  },
+  "backend/src/service.js": {
+   "destination": "TV3_Purchasing_Nhan/backend/src/service.js",
+   "status": "MOVE_ONLY",
+   "original_sha256": "e518130f2911f9441ec80149d46227e8b50fcff5c7b1d98d40ba5b98a88373af",
+   "expected_sha256": "e518130f2911f9441ec80149d46227e8b50fcff5c7b1d98d40ba5b98a88373af"
+  },
+  "backend/src/validation.js": {
+   "destination": "TV3_Purchasing_Nhan/backend/src/validation.js",
+   "status": "MOVE_ONLY",
+   "original_sha256": "f458a9d8c0435a5ba2f5d8c73cbecfc4e92f8c9bdd3752a649f7aedb16e963a9",
+   "expected_sha256": "f458a9d8c0435a5ba2f5d8c73cbecfc4e92f8c9bdd3752a649f7aedb16e963a9"
+  },
+  "backend/tests/http.test.mjs": {
+   "destination": "TV3_Purchasing_Nhan/backend/tests/http.test.mjs",
+   "status": "MOVE_ONLY",
+   "original_sha256": "af6b67645ce076f9b42a31d6240b862effb9b0d35fc73f9762dc02bead52d20f",
+   "expected_sha256": "af6b67645ce076f9b42a31d6240b862effb9b0d35fc73f9762dc02bead52d20f"
+  },
+  "backend/tests/live.test.mjs": {
+   "destination": "TV3_Purchasing_Nhan/backend/tests/live.test.mjs",
+   "status": "MOVE_ONLY",
+   "original_sha256": "af6695cdfa37d9549229d6e703b562ff93c9519aefb56b1ed7a0c86c6d8c9139",
+   "expected_sha256": "af6695cdfa37d9549229d6e703b562ff93c9519aefb56b1ed7a0c86c6d8c9139"
+  },
+  "backend/tests/unit.test.mjs": {
+   "destination": "TV3_Purchasing_Nhan/backend/tests/unit.test.mjs",
+   "status": "MOVE_ONLY",
+   "original_sha256": "1f5fc1b367c319def74826ea333662a8f37af07301914826c60a1fa09822cd47",
+   "expected_sha256": "1f5fc1b367c319def74826ea333662a8f37af07301914826c60a1fa09822cd47"
+  },
+  "docs/CONCURRENCY_TESTS.md": {
+   "destination": "TV5_AfterSales_Kien/docs/CONCURRENCY_TESTS.md",
+   "status": "MOVE_ONLY",
+   "original_sha256": "ceeb641f65ac00d43cc5356330763df96d6430edb8e1888051e832f1a4f2d47e",
+   "expected_sha256": "ceeb641f65ac00d43cc5356330763df96d6430edb8e1888051e832f1a4f2d47e"
+  },
+  "docs/DECISIONS.md": {
+   "destination": "shared/docs/DECISIONS.md",
+   "status": "KEEP_SHARED",
+   "original_sha256": "fbb3d7cb8cea9d13443c8b56ebf74b562bab88c027b8c8f25ae765e15bb90355",
+   "expected_sha256": "fbb3d7cb8cea9d13443c8b56ebf74b562bab88c027b8c8f25ae765e15bb90355"
+  },
+  "docs/O2_DATASET.md": {
+   "destination": "shared/docs/O2_DATASET.md",
+   "status": "KEEP_SHARED",
+   "original_sha256": "3de6af6c60fc81995840fa4d47c7e7f5d9c6ef3f60eb4e3a0b0298e656e46ff7",
+   "expected_sha256": "3de6af6c60fc81995840fa4d47c7e7f5d9c6ef3f60eb4e3a0b0298e656e46ff7"
+  },
+  "docs/O2_STATIC_VALIDATION.md": {
+   "destination": "shared/docs/O2_STATIC_VALIDATION.md",
+   "status": "KEEP_SHARED",
+   "original_sha256": "cdb73d6b6cef6bc63f53796bb505f3f52a93f2b3d4d4a809476f2369e1bee16e",
+   "expected_sha256": "cdb73d6b6cef6bc63f53796bb505f3f52a93f2b3d4d4a809476f2369e1bee16e"
+  },
+  "docs/O2_expected_manifest.json": {
+   "destination": "shared/docs/O2_expected_manifest.json",
+   "status": "KEEP_SHARED",
+   "original_sha256": "35655b7880e0547fb62f1734bf1dce91289c83a890093058d080705c97e08f92",
+   "expected_sha256": "35655b7880e0547fb62f1734bf1dce91289c83a890093058d080705c97e08f92"
+  },
+  "docs/O3_CONCURRENCY.md": {
+   "destination": "shared/docs/O3_CONCURRENCY.md",
+   "status": "KEEP_SHARED",
+   "original_sha256": "7bfa7de1be3b0d1e80f24c4e7a031ac51dfc26c6b2c624b7d84b14b98400c5ec",
+   "expected_sha256": "7bfa7de1be3b0d1e80f24c4e7a031ac51dfc26c6b2c624b7d84b14b98400c5ec"
+  },
+  "docs/O3_RUBRIC_AND_DEMO.md": {
+   "destination": "shared/docs/O3_RUBRIC_AND_DEMO.md",
+   "status": "KEEP_SHARED",
+   "original_sha256": "deafba3149ffd7b4adcd047dca85e90968b9bb8493a10bc8bee955f3c15d4eb2",
+   "expected_sha256": "deafba3149ffd7b4adcd047dca85e90968b9bb8493a10bc8bee955f3c15d4eb2"
+  },
+  "docs/O3_SQL_CONTRACTS.md": {
+   "destination": "shared/docs/O3_SQL_CONTRACTS.md",
+   "status": "KEEP_SHARED",
+   "original_sha256": "6629e1653ffb3041fdb4b7847e192234ef6cb1fcefd224e25b7351758a260b53",
+   "expected_sha256": "6629e1653ffb3041fdb4b7847e192234ef6cb1fcefd224e25b7351758a260b53"
+  },
+  "docs/O3_STATIC_VALIDATION.md": {
+   "destination": "shared/docs/O3_STATIC_VALIDATION.md",
+   "status": "KEEP_SHARED",
+   "original_sha256": "bbec6a8feee0bc01524b8adce43686eea51f687dcdcd188aac75195de0f85d73",
+   "expected_sha256": "bbec6a8feee0bc01524b8adce43686eea51f687dcdcd188aac75195de0f85d73"
+  },
+  "docs/O4_API_CONTRACT.md": {
+   "destination": "TV3_Purchasing_Nhan/docs/O4_API_CONTRACT.md",
+   "status": "MOVE_ONLY",
+   "original_sha256": "244ee74a28edac779b6f5a5fc31ec907f22b9ba2ec21d0e6916dee54e1f46eae",
+   "expected_sha256": "244ee74a28edac779b6f5a5fc31ec907f22b9ba2ec21d0e6916dee54e1f46eae"
+  },
+  "docs/O4_DEMO_AND_ACCEPTANCE.md": {
+   "destination": "TV3_Purchasing_Nhan/docs/O4_DEMO_AND_ACCEPTANCE.md",
+   "status": "MOVE_ONLY",
+   "original_sha256": "06fb09e8d60456071f78bdf89e06ba1d9885c085c22484e38fbdbf324319c7fa",
+   "expected_sha256": "06fb09e8d60456071f78bdf89e06ba1d9885c085c22484e38fbdbf324319c7fa"
+  },
+  "docs/O4_VALIDATION.md": {
+   "destination": "TV3_Purchasing_Nhan/docs/O4_VALIDATION.md",
+   "status": "MOVE_ONLY",
+   "original_sha256": "018ddfc0e4754f49947a86ded8235cb8b32e65fffdf49eee7a4b47489c4e5433",
+   "expected_sha256": "018ddfc0e4754f49947a86ded8235cb8b32e65fffdf49eee7a4b47489c4e5433"
+  },
+  "docs/RULE_COVERAGE.md": {
+   "destination": "shared/docs/RULE_COVERAGE.md",
+   "status": "KEEP_SHARED",
+   "original_sha256": "7ded5f17f4cadb2ec869a72023c1600b85f47167a059884ab4e30659dd372b50",
+   "expected_sha256": "7ded5f17f4cadb2ec869a72023c1600b85f47167a059884ab4e30659dd372b50"
+  },
+  "docs/SQL_CONTRACTS.md": {
+   "destination": "shared/docs/SQL_CONTRACTS.md",
+   "status": "KEEP_SHARED",
+   "original_sha256": "60de093d715065ff6e75b1c73d1f6ab65cbe61ed59c90de5fad746218fd4275c",
+   "expected_sha256": "60de093d715065ff6e75b1c73d1f6ab65cbe61ed59c90de5fad746218fd4275c"
+  },
+  "docs/STATIC_VALIDATION.md": {
+   "destination": "shared/docs/STATIC_VALIDATION.md",
+   "status": "KEEP_SHARED",
+   "original_sha256": "060a884d02ddb39ca17b8f5146b5d27e770a7baa006d50f95f374b8d34ddc4b7",
+   "expected_sha256": "060a884d02ddb39ca17b8f5146b5d27e770a7baa006d50f95f374b8d34ddc4b7"
+  },
+  "docs/schema_columns.json": {
+   "destination": "shared/docs/schema_columns.json",
+   "status": "KEEP_SHARED",
+   "original_sha256": "3f78894713286f03d1a8599cc78dca881560c21d412fecfff1a15f04e1a175cc",
+   "expected_sha256": "3f78894713286f03d1a8599cc78dca881560c21d412fecfff1a15f04e1a175cc"
+  },
+  "frontend/index.html": {
+   "destination": "shared/frontend/index.html",
+   "status": "KEEP_SHARED",
+   "original_sha256": "9b00b9364a3e98c55600ecba176243d0836709530379b1a0fd23edc5560ee060",
+   "expected_sha256": "9b00b9364a3e98c55600ecba176243d0836709530379b1a0fd23edc5560ee060"
+  },
+  "frontend/package.json": {
+   "destination": "shared/frontend/package.json",
+   "status": "KEEP_SHARED",
+   "original_sha256": "ddf836a9c33a82f56f274c3d929d1b5f7c2c571761de359bc177409919e009bc",
+   "expected_sha256": "ddf836a9c33a82f56f274c3d929d1b5f7c2c571761de359bc177409919e009bc"
+  },
+  "frontend/src/api.js": {
+   "destination": "shared/frontend/src/api.js",
+   "status": "KEEP_SHARED",
+   "original_sha256": "66bc3844c253ed197d6edd7bd0d3d56dc2e6024dd83ddcef08ddb4e83b8d5f37",
+   "expected_sha256": "66bc3844c253ed197d6edd7bd0d3d56dc2e6024dd83ddcef08ddb4e83b8d5f37"
+  },
+  "frontend/src/main.jsx": {
+   "destination": "shared/frontend/src/main.jsx",
+   "status": "KEEP_SHARED",
+   "original_sha256": "2e5f15f6152ff8512ebd5ce83b36532bd124e321e5c9e14fe16832840290b3cb",
+   "expected_sha256": "2e5f15f6152ff8512ebd5ce83b36532bd124e321e5c9e14fe16832840290b3cb"
+  },
+  "frontend/src/styles.css": {
+   "destination": "shared/frontend/src/styles.css",
+   "status": "KEEP_SHARED",
+   "original_sha256": "be2dedbc72eb0889b2c0485637e15600bb9ab3ec47cca5931b65ebfe5a7fa396",
+   "expected_sha256": "be2dedbc72eb0889b2c0485637e15600bb9ab3ec47cca5931b65ebfe5a7fa396"
+  },
+  "frontend/vite.config.js": {
+   "destination": "shared/frontend/vite.config.js",
+   "status": "KEEP_SHARED",
+   "original_sha256": "96f7c2340f5dac53b5795e646c04711ab5e8e8c3c6bd7b2922cd97fdc26d250d",
+   "expected_sha256": "96f7c2340f5dac53b5795e646c04711ab5e8e8c3c6bd7b2922cd97fdc26d250d"
+  },
+  "package.json": {
+   "destination": "package.json",
+   "status": "PATH_UPDATE_REQUIRED",
+   "original_sha256": "4c05a7f376e997ac6ec642db88424da0ab5e997cd726333f42b53ad98df4b654",
+   "expected_sha256": "ad89395b617c275464cd7c39ea2d9342b06140acb2ddcb68402df44dfbe24a97"
+  },
+  "sql/00_database.sql": {
+   "destination": "shared/sql/00_database.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "af2abf12b465ee7b308f8642db2a00b0c3dc0cd6bc3d2493c8dab9600e04136d",
+   "expected_sha256": "af2abf12b465ee7b308f8642db2a00b0c3dc0cd6bc3d2493c8dab9600e04136d"
+  },
+  "sql/01_schema/01_accounts.sql": {
+   "destination": "TV1_Accounts_Nam/sql/01_schema/01_accounts.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "0824ca475ccd0883ab96679d144c90f318e89b05787ad9ee8a3da33d3f5eeb89",
+   "expected_sha256": "0824ca475ccd0883ab96679d144c90f318e89b05787ad9ee8a3da33d3f5eeb89"
+  },
+  "sql/01_schema/02_catalogue.sql": {
+   "destination": "TV2_Catalogue_Minh/sql/01_schema/02_catalogue.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "9b983e82fe3e6c720abde7400945d9a97b4bda2692a7f6b555b8e4867ee6f646",
+   "expected_sha256": "9b983e82fe3e6c720abde7400945d9a97b4bda2692a7f6b555b8e4867ee6f646"
+  },
+  "sql/01_schema/03_voucher_dependency.sql": {
+   "destination": "TV5_AfterSales_Kien/sql/01_schema/03_voucher_dependency.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "ef30ea49b426daf8e911c271a488aedc46be2466f149cbf4d1d0e4ace71ff5cc",
+   "expected_sha256": "ef30ea49b426daf8e911c271a488aedc46be2466f149cbf4d1d0e4ace71ff5cc"
+  },
+  "sql/01_schema/04_purchasing.sql": {
+   "destination": "TV3_Purchasing_Nhan/sql/01_schema/04_purchasing.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "c1b02a6e3ead5d6ea23ef4426a99641a811925dd26fd0285321bc7b9a14401ba",
+   "expected_sha256": "c1b02a6e3ead5d6ea23ef4426a99641a811925dd26fd0285321bc7b9a14401ba"
+  },
+  "sql/01_schema/05_payment_delivery.sql": {
+   "destination": "TV4_Payment_Delivery_Asif/sql/01_schema/05_payment_delivery.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "f270d0c58a026232363789d6c3f84e684a0a9a7c387b8c120374de747a9020b9",
+   "expected_sha256": "f270d0c58a026232363789d6c3f84e684a0a9a7c387b8c120374de747a9020b9"
+  },
+  "sql/01_schema/06_after_sales.sql": {
+   "destination": "TV5_AfterSales_Kien/sql/01_schema/06_after_sales.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "d472a087d72a258c4baa30756ce108868a32baedb6f6e7e77131e1a5e164fb0d",
+   "expected_sha256": "d472a087d72a258c4baa30756ce108868a32baedb6f6e7e77131e1a5e164fb0d"
+  },
+  "sql/01_schema/07_types.sql": {
+   "destination": "shared/sql/01_schema/07_types.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "a99bcdb97779995c8cb8b3ad40c5fa2b3e5ffedcf71e19fecabd77bf158c496f",
+   "expected_sha256": "a99bcdb97779995c8cb8b3ad40c5fa2b3e5ffedcf71e19fecabd77bf158c496f"
+  },
+  "sql/02_views_functions/01_views.sql": {
+   "destination": "shared/sql/02_views_functions/01_views.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "6ac21a6aead43f8f0e728bc940cc54984d98f4fcfe1cd0dbcffab0bcd1a3d4a9",
+   "expected_sha256": "6ac21a6aead43f8f0e728bc940cc54984d98f4fcfe1cd0dbcffab0bcd1a3d4a9"
+  },
+  "sql/03_triggers/01_accounts.sql": {
+   "destination": "TV1_Accounts_Nam/sql/03_triggers/01_accounts.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "75f130cf01f4ebafb65eb28e1212d8e7224b0341fc1f6081e02b629754c9a44b",
+   "expected_sha256": "75f130cf01f4ebafb65eb28e1212d8e7224b0341fc1f6081e02b629754c9a44b"
+  },
+  "sql/03_triggers/02_catalogue.sql": {
+   "destination": "TV2_Catalogue_Minh/sql/03_triggers/02_catalogue.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "d41c9b50cf7aacc5b7f200649131757a969dae9ed0c077f2529653257b00a668",
+   "expected_sha256": "d41c9b50cf7aacc5b7f200649131757a969dae9ed0c077f2529653257b00a668"
+  },
+  "sql/03_triggers/03_purchasing.sql": {
+   "destination": "TV3_Purchasing_Nhan/sql/03_triggers/03_purchasing.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "672e15e7dd40801ef8e335406f7053dc648e65d76c8c94bdbf769b9d2ffcbbb7",
+   "expected_sha256": "672e15e7dd40801ef8e335406f7053dc648e65d76c8c94bdbf769b9d2ffcbbb7"
+  },
+  "sql/03_triggers/04_payment_delivery.sql": {
+   "destination": "TV4_Payment_Delivery_Asif/sql/03_triggers/04_payment_delivery.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "b013b0da55127de6cd472bfc3921356992ca943f44b7df31008ec62fd9fb46a0",
+   "expected_sha256": "b013b0da55127de6cd472bfc3921356992ca943f44b7df31008ec62fd9fb46a0"
+  },
+  "sql/03_triggers/05_after_sales.sql": {
+   "destination": "TV5_AfterSales_Kien/sql/03_triggers/05_after_sales.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "1cd29efa2156d29fb3c5e142ce2363ab622946b9f59d922a7050d2469f59b80a",
+   "expected_sha256": "1cd29efa2156d29fb3c5e142ce2363ab622946b9f59d922a7050d2469f59b80a"
+  },
+  "sql/04_procedures/00_write_lock.sql": {
+   "destination": "shared/sql/04_procedures/00_write_lock.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "1f389df1a63b1c7250ea59a5be318edc0439a3aa665c0e41e72dae748b9f3570",
+   "expected_sha256": "1f389df1a63b1c7250ea59a5be318edc0439a3aa665c0e41e72dae748b9f3570"
+  },
+  "sql/04_procedures/01_accounts.sql": {
+   "destination": "TV1_Accounts_Nam/sql/04_procedures/01_accounts.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "58bef742b4486228df5af3dcab6252a072872738b7905286c191f1bfe3bd04b2",
+   "expected_sha256": "58bef742b4486228df5af3dcab6252a072872738b7905286c191f1bfe3bd04b2"
+  },
+  "sql/04_procedures/02_catalogue.sql": {
+   "destination": "TV2_Catalogue_Minh/sql/04_procedures/02_catalogue.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "11161e27b1e248d8fa5ad85ac59d6e902a987e71cf7e31e10596eef3beec3b65",
+   "expected_sha256": "11161e27b1e248d8fa5ad85ac59d6e902a987e71cf7e31e10596eef3beec3b65"
+  },
+  "sql/04_procedures/03_voucher.sql": {
+   "destination": "TV5_AfterSales_Kien/sql/04_procedures/03_voucher.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "26f1ab7bf607c672aba97e0d7063cd7c09b16ee23c189a9e1c764952f762af00",
+   "expected_sha256": "26f1ab7bf607c672aba97e0d7063cd7c09b16ee23c189a9e1c764952f762af00"
+  },
+  "sql/04_procedures/04_purchasing.sql": {
+   "destination": "TV3_Purchasing_Nhan/sql/04_procedures/04_purchasing.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "15929d191d0a26c79d7dae1249eadce3f68bc6ffec69c5a1aa24856366c55c58",
+   "expected_sha256": "15929d191d0a26c79d7dae1249eadce3f68bc6ffec69c5a1aa24856366c55c58"
+  },
+  "sql/04_procedures/05_payment_delivery.sql": {
+   "destination": "TV4_Payment_Delivery_Asif/sql/04_procedures/05_payment_delivery.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "6b478a776cf57342bf9b50fb23856fb7d33d55beec4b6872d440488b74a9a07c",
+   "expected_sha256": "6b478a776cf57342bf9b50fb23856fb7d33d55beec4b6872d440488b74a9a07c"
+  },
+  "sql/04_procedures/06_after_sales.sql": {
+   "destination": "TV5_AfterSales_Kien/sql/04_procedures/06_after_sales.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "4c4a086e5ff1d1129dd39a58b54b917da295908fa9dd2659728bcff43125c360",
+   "expected_sha256": "4c4a086e5ff1d1129dd39a58b54b917da295908fa9dd2659728bcff43125c360"
+  },
+  "sql/05_permissions.sql": {
+   "destination": "shared/sql/05_permissions.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "7c586220ece448f9e8f0e1960c73e4510489f864f19a8fafa72c144db3b643be",
+   "expected_sha256": "7c586220ece448f9e8f0e1960c73e4510489f864f19a8fafa72c144db3b643be"
+  },
+  "sql/06_tests/00_build_scratch.sql": {
+   "destination": "shared/sql/06_tests/00_build_scratch.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "8963b688c0facc1d4da3149ee33ce2d70dac9ecc839f5de76b658aeef8732ba7",
+   "expected_sha256": "8963b688c0facc1d4da3149ee33ce2d70dac9ecc839f5de76b658aeef8732ba7"
+  },
+  "sql/06_tests/01_smoke_scratch.sql": {
+   "destination": "shared/sql/06_tests/01_smoke_scratch.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "08eaaa8aece4b6c446ce17f2ec79e565a8ef12d5565f353e92f2b5010ae7cce2",
+   "expected_sha256": "08eaaa8aece4b6c446ce17f2ec79e565a8ef12d5565f353e92f2b5010ae7cce2"
+  },
+  "sql/06_tests/02_invariants.sql": {
+   "destination": "shared/sql/06_tests/02_invariants.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "c1e211d7b2271982bbf623d23968425e380569a0ae5c8150e3f6d5521cce456d",
+   "expected_sha256": "c1e211d7b2271982bbf623d23968425e380569a0ae5c8150e3f6d5521cce456d"
+  },
+  "sql/06_tests/03_permissions_scratch.sql": {
+   "destination": "shared/sql/06_tests/03_permissions_scratch.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "3c76ed49d543cefadecdcb4f5951a243a0537ff15fd334111c18f2c71d33ddc8",
+   "expected_sha256": "3c76ed49d543cefadecdcb4f5951a243a0537ff15fd334111c18f2c71d33ddc8"
+  },
+  "sql/06_tests/04_verify_scratch.sql": {
+   "destination": "shared/sql/06_tests/04_verify_scratch.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "255ee4b36a7c63f5697e8b38ffb9e4381fb53187de4c276e7dc3e7b4cb61c1ef",
+   "expected_sha256": "255ee4b36a7c63f5697e8b38ffb9e4381fb53187de4c276e7dc3e7b4cb61c1ef"
+  },
+  "sql/07_seed/01_accounts.sql": {
+   "destination": "TV1_Accounts_Nam/sql/07_seed/01_accounts.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "be2246bf8f059b344c1af6436f15ee17bc03ea2a6aecc4149ddc71ece586b11c",
+   "expected_sha256": "be2246bf8f059b344c1af6436f15ee17bc03ea2a6aecc4149ddc71ece586b11c"
+  },
+  "sql/07_seed/02_catalogue.sql": {
+   "destination": "TV2_Catalogue_Minh/sql/07_seed/02_catalogue.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "19b489ffbba17fb5e6e0c4fea723a45663e5ea26934722238bc0cb4a85292e89",
+   "expected_sha256": "19b489ffbba17fb5e6e0c4fea723a45663e5ea26934722238bc0cb4a85292e89"
+  },
+  "sql/07_seed/03_carriers_vouchers.sql": {
+   "destination": "shared/sql/07_seed/03_carriers_vouchers.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "cb3bf78ce454739ee4d93c03024548d17880523f768c796180e15ce2911be7b7",
+   "expected_sha256": "cb3bf78ce454739ee4d93c03024548d17880523f768c796180e15ce2911be7b7"
+  },
+  "sql/07_seed/04_purchasing.sql": {
+   "destination": "TV3_Purchasing_Nhan/sql/07_seed/04_purchasing.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "44589c04129c06985480390fc6970392517c8ca77115ce32272784d4fea0b398",
+   "expected_sha256": "44589c04129c06985480390fc6970392517c8ca77115ce32272784d4fea0b398"
+  },
+  "sql/07_seed/05_payment_delivery.sql": {
+   "destination": "TV4_Payment_Delivery_Asif/sql/07_seed/05_payment_delivery.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "9192627ddfdd8b78d9623745a108e316fbdfcf8eeb5050c606852c7f65837387",
+   "expected_sha256": "9192627ddfdd8b78d9623745a108e316fbdfcf8eeb5050c606852c7f65837387"
+  },
+  "sql/07_seed/06_after_sales.sql": {
+   "destination": "TV5_AfterSales_Kien/sql/07_seed/06_after_sales.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "29b7e53899bec9c325098c2dc24a404c8a7d4739fb8d738f809c78df3dc0f389",
+   "expected_sha256": "29b7e53899bec9c325098c2dc24a404c8a7d4739fb8d738f809c78df3dc0f389"
+  },
+  "sql/08_seed_tests/00_build_o1_o2_scratch.sql": {
+   "destination": "shared/sql/08_seed_tests/00_build_o1_o2_scratch.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "442efc3ee5d62a5e8dcf53bf4238159395a33c4d7bf496151495b674d2823b7e",
+   "expected_sha256": "442efc3ee5d62a5e8dcf53bf4238159395a33c4d7bf496151495b674d2823b7e"
+  },
+  "sql/08_seed_tests/01_verify_o2.sql": {
+   "destination": "shared/sql/08_seed_tests/01_verify_o2.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "e2bd10a6aca82bb9a10a1997b14722ccd620e63d9a9870f7ee237a599c54d0c0",
+   "expected_sha256": "e2bd10a6aca82bb9a10a1997b14722ccd620e63d9a9870f7ee237a599c54d0c0"
+  },
+  "sql/08_seed_tests/02_demo_queries.sql": {
+   "destination": "shared/sql/08_seed_tests/02_demo_queries.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "04dacf03b2e794afc9c3451b659a74561e9fb9a710895158a3eea71757bd2367",
+   "expected_sha256": "04dacf03b2e794afc9c3451b659a74561e9fb9a710895158a3eea71757bd2367"
+  },
+  "sql/08_seed_tests/03_verify_o2_scratch.sql": {
+   "destination": "shared/sql/08_seed_tests/03_verify_o2_scratch.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "6b92fbc920e04bec5696ae4cd2b4f28e6c327ce8749ffd52712cb4abfca725cc",
+   "expected_sha256": "6b92fbc920e04bec5696ae4cd2b4f28e6c327ce8749ffd52712cb4abfca725cc"
+  },
+  "sql/09_graded/01_variant_crud.sql": {
+   "destination": "TV2_Catalogue_Minh/sql/09_graded/01_variant_crud.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "355d0d2fcdd34105107521b5230bc861168413e40982cc05e34d1be77b562970",
+   "expected_sha256": "355d0d2fcdd34105107521b5230bc861168413e40982cc05e34d1be77b562970"
+  },
+  "sql/09_graded/02_search.sql": {
+   "destination": "TV1_Accounts_Nam/sql/09_graded/02_search.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "e4cb6f83a8ec2eab4c98c4e6989b26130f49d4fa5d150b799fd53d1624b7a6d5",
+   "expected_sha256": "e4cb6f83a8ec2eab4c98c4e6989b26130f49d4fa5d150b799fd53d1624b7a6d5"
+  },
+  "sql/09_graded/03_sales_report.sql": {
+   "destination": "TV4_Payment_Delivery_Asif/sql/09_graded/03_sales_report.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "018a38fc74ebbd97ebd80f3a9d384f30607cf10b27be479881825bb138e205d6",
+   "expected_sha256": "018a38fc74ebbd97ebd80f3a9d384f30607cf10b27be479881825bb138e205d6"
+  },
+  "sql/09_graded/04_functions.sql": {
+   "destination": "shared/sql/09_graded/04_functions.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "09dfe57484b4a7ae5fe19588bc991122d9b8a32d5dc3e094f24a5b32305c3b9d",
+   "expected_sha256": "09dfe57484b4a7ae5fe19588bc991122d9b8a32d5dc3e094f24a5b32305c3b9d"
+  },
+  "sql/09_graded/05_permissions.sql": {
+   "destination": "shared/sql/09_graded/05_permissions.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "14adec6fce26c5a2230018a139f5ce3430c490cb02f93b539fa9a8f8851e75aa",
+   "expected_sha256": "14adec6fce26c5a2230018a139f5ce3430c490cb02f93b539fa9a8f8851e75aa"
+  },
+  "sql/10_graded_tests/00_build_o3_scratch.sql": {
+   "destination": "shared/sql/10_graded_tests/00_build_o3_scratch.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "4cdc030d27ea12e0258766974076871ee623c59716bca7d1ccea4547884b3d05",
+   "expected_sha256": "4cdc030d27ea12e0258766974076871ee623c59716bca7d1ccea4547884b3d05"
+  },
+  "sql/10_graded_tests/01_crud.sql": {
+   "destination": "TV2_Catalogue_Minh/sql/10_graded_tests/01_crud.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "6d1506c643d38307317deec64221e79b2bc0e5ceb94a5ff75509bf0cb49c654f",
+   "expected_sha256": "6d1506c643d38307317deec64221e79b2bc0e5ceb94a5ff75509bf0cb49c654f"
+  },
+  "sql/10_graded_tests/02_queries.sql": {
+   "destination": "shared/sql/10_graded_tests/02_queries.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "39ae4b6050dd0100936fd9598744a16b18fb33330ab80ee5cbc21e8294ea4d54",
+   "expected_sha256": "39ae4b6050dd0100936fd9598744a16b18fb33330ab80ee5cbc21e8294ea4d54"
+  },
+  "sql/10_graded_tests/03_functions.sql": {
+   "destination": "shared/sql/10_graded_tests/03_functions.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "1515fa0a7523c4b11927617b0a5441277f41c1f3660db960326dfdfcbed3cf39",
+   "expected_sha256": "1515fa0a7523c4b11927617b0a5441277f41c1f3660db960326dfdfcbed3cf39"
+  },
+  "sql/10_graded_tests/04_triggers.sql": {
+   "destination": "shared/sql/10_graded_tests/04_triggers.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "0aa001a4069b441c243eb0d21947db8faf213f9229409888000ebf0f44fca1a4",
+   "expected_sha256": "0aa001a4069b441c243eb0d21947db8faf213f9229409888000ebf0f44fca1a4"
+  },
+  "sql/10_graded_tests/05_permissions.sql": {
+   "destination": "shared/sql/10_graded_tests/05_permissions.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "80211d5043e4207f4ad76712798c71ea3e2eb33b17064a0a9e73e4ba2acf3a90",
+   "expected_sha256": "80211d5043e4207f4ad76712798c71ea3e2eb33b17064a0a9e73e4ba2acf3a90"
+  },
+  "sql/10_graded_tests/06_verify_baseline.sql": {
+   "destination": "shared/sql/10_graded_tests/06_verify_baseline.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "156c76fdee6ee6f6b8fc035ad253a0095c4fce36102bee2193bce2f7b38141e6",
+   "expected_sha256": "156c76fdee6ee6f6b8fc035ad253a0095c4fce36102bee2193bce2f7b38141e6"
+  },
+  "sql/10_graded_tests/07_demo_readonly.sql": {
+   "destination": "shared/sql/10_graded_tests/07_demo_readonly.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "c68e570906afaf53d4ec17728cb39af4ad51914335dc9861d56cdacc4e47e7d0",
+   "expected_sha256": "c68e570906afaf53d4ec17728cb39af4ad51914335dc9861d56cdacc4e47e7d0"
+  },
+  "sql/10_graded_tests/run_o3_tests.sql": {
+   "destination": "shared/sql/10_graded_tests/run_o3_tests.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "30093b3da4708335b345f066a935824e3282fb4a9f501fddf1ed946cd0fe1613",
+   "expected_sha256": "30093b3da4708335b345f066a935824e3282fb4a9f501fddf1ed946cd0fe1613"
+  },
+  "sql/11_application/01_map_app_login.sql": {
+   "destination": "TV3_Purchasing_Nhan/sql/11_application/01_map_app_login.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "5a8819f2dbcd37f5578a751ab8c8ac7480f90848aca5adbb00f6499452492551",
+   "expected_sha256": "5a8819f2dbcd37f5578a751ab8c8ac7480f90848aca5adbb00f6499452492551"
+  },
+  "sql/11_application/02_map_app_login_scratch.sql": {
+   "destination": "TV3_Purchasing_Nhan/sql/11_application/02_map_app_login_scratch.sql",
+   "status": "MOVE_ONLY",
+   "original_sha256": "8153af5e9331cebf9ec5e29b6b44d87004814a6c5769d1876401b90d58096f49",
+   "expected_sha256": "8153af5e9331cebf9ec5e29b6b44d87004814a6c5769d1876401b90d58096f49"
+  },
+  "sql/build_all.sql": {
+   "destination": "shared/sql/build_all.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "b297f6356dde316221917117707456b69af7c87f88dca96a34c3e03bbb19036c",
+   "expected_sha256": "b297f6356dde316221917117707456b69af7c87f88dca96a34c3e03bbb19036c"
+  },
+  "sql/build_o1_o2.sql": {
+   "destination": "shared/sql/build_o1_o2.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "62118529e403f7db21c3653081f573ee22ba1072bc09191b15e570f66490c7af",
+   "expected_sha256": "62118529e403f7db21c3653081f573ee22ba1072bc09191b15e570f66490c7af"
+  },
+  "sql/build_o1_o2_o3.sql": {
+   "destination": "shared/sql/build_o1_o2_o3.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "d30ec01c409fe302fef70b4023accf422eb1429b7c65ab73d8818ef4e0555611",
+   "expected_sha256": "d30ec01c409fe302fef70b4023accf422eb1429b7c65ab73d8818ef4e0555611"
+  },
+  "sql/install_o3.sql": {
+   "destination": "shared/sql/install_o3.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "5b967e0d8b6f83f088640408124ee61ca9478d3a262ac565d129bf61e49a917f",
+   "expected_sha256": "5b967e0d8b6f83f088640408124ee61ca9478d3a262ac565d129bf61e49a917f"
+  },
+  "sql/seed_all.sql": {
+   "destination": "shared/sql/seed_all.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "fbef9de38529dfe0e0f723241a056d8755dcee07da99faf3636b5b144f5b0392",
+   "expected_sha256": "fbef9de38529dfe0e0f723241a056d8755dcee07da99faf3636b5b144f5b0392"
+  },
+  "sql/verify_o1.sql": {
+   "destination": "shared/sql/verify_o1.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "d3c663053babf6185557d32b5b957657accf62de7bd5cb8a8e2553be7d25e9e0",
+   "expected_sha256": "d3c663053babf6185557d32b5b957657accf62de7bd5cb8a8e2553be7d25e9e0"
+  },
+  "sql/verify_o3.sql": {
+   "destination": "shared/sql/verify_o3.sql",
+   "status": "KEEP_SHARED",
+   "original_sha256": "1c7fb71b5519d65926002d86c259b21908b6b422037db4b328f7a165fd97def6",
+   "expected_sha256": "1c7fb71b5519d65926002d86c259b21908b6b422037db4b328f7a165fd97def6"
+  }
+ }
+}

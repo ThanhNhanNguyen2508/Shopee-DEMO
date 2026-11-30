@@ -1,5 +1,5 @@
 // Offline unit tests of the real client helper. fetch is stubbed only here.
-import test from 'node:test';import assert from 'node:assert/strict';import {api,currency,whole} from '../../frontend/src/api.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {api,currency,whole} from '../../../shared/frontend/src/api.js';
 function stub(t,fn){const original=globalThis.fetch;globalThis.fetch=fn;t.after(()=>{globalThis.fetch=original;});}
 test('query values are encoded and empty filters omitted',async t=>{stub(t,async(url,opts)=>{assert.equal(url,'/api/variants?shopId=1&keyword=A%25%26B&minPrice=0');assert.equal(opts.method,'GET');return Response.json({data:[1]});});assert.deepEqual(await api('/variants',{query:{shopId:1,keyword:'A%&B',minPrice:0,maxPrice:'',status:null,sort:undefined}}),[1]);});
 test('CUD uses JSON and exact verb',async t=>{stub(t,async(url,opts)=>{assert.equal(url,'/api/variants/3');assert.equal(opts.method,'PATCH');assert.equal(opts.headers['Content-Type'],'application/json');assert.deepEqual(JSON.parse(opts.body),{shopId:1,price:'1000'});return Response.json({data:{VariantID:3}});});assert.deepEqual(await api('/variants/3',{method:'PATCH',body:{shopId:1,price:'1000'}}),{VariantID:3});});

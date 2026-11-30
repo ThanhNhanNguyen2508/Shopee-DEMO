@@ -6,16 +6,16 @@ This is the cumulative deliverable. The 131 files from the accepted O1–O5 arch
 
 ## Start here
 
-- For the report, open `docs/O6/Assignment2_Final_Report.pdf` (editable DOCX also included).
-- For presentation, open `docs/O6/Assignment2_Presentation.pptx` (speaker notes included; PDF also included).
-- For setup and the live walkthrough, read `docs/O6/README.md` and `docs/O6/Demo_Guide.md`.
-- For test evidence and team verification, read `docs/O6/Test_Report.md`, `Contribution_Log.md`, and `Submission_Checklist.md` in the same folder.
+- For the report, open `TV5_AfterSales_Kien/docs/O6/Assignment2_Final_Report.pdf` (editable DOCX also included).
+- For presentation, open `TV5_AfterSales_Kien/docs/O6/Assignment2_Presentation.pptx` (speaker notes included; PDF also included).
+- For setup and the live walkthrough, read `TV5_AfterSales_Kien/docs/O6/README.md` and `TV5_AfterSales_Kien/docs/O6/Demo_Guide.md`.
+- For test evidence and team verification, read `TV5_AfterSales_Kien/docs/O6/Test_Report.md`, `Contribution_Log.md`, and `Submission_Checklist.md` in the same folder.
 
 ## Run the existing product
 
-If O1–O5 are already installed and verified, keep the existing database and environment configuration. Do not rebuild or seed an existing database. For a fresh environment, use `sql/build_o1_o2_o3.sql` in SQLCMD Mode and configure the dedicated application login as described in `START_HERE_O1_O2_O3_O4.md`.
+If O1–O5 are already installed and verified, keep the existing database and environment configuration. Do not rebuild or seed an existing database. For a fresh environment, use `shared/sql/build_o1_o2_o3.sql` in SQLCMD Mode and configure the dedicated application login as described in `START_HERE_O1_O2_O3_O4.md`.
 
-From this directory, after configuring `backend/.env` privately and installing Node.js 22+:
+From this directory, after configuring `TV3_Purchasing_Nhan/backend/.env` privately and installing Node.js 22+:
 
 ```powershell
 npm install
