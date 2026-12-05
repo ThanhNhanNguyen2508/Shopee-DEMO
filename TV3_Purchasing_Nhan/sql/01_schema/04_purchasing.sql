@@ -48,16 +48,16 @@ CREATE TABLE dbo.SalesOrder (
 GO
 CREATE TABLE dbo.OrderItem (
     OrderID INT NOT NULL,
-    LineNo INT NOT NULL,
+    [LineNo] INT NOT NULL,
     VariantID INT NOT NULL,
     Quantity INT NOT NULL,
     ProductNameSnapshot NVARCHAR(200) NOT NULL,
     VariantLabelSnapshot NVARCHAR(120) NOT NULL,
     UnitPriceSnapshot DECIMAL(19,0) NOT NULL,
-    CONSTRAINT PK_OrderItem PRIMARY KEY (OrderID, LineNo),
+    CONSTRAINT PK_OrderItem PRIMARY KEY (OrderID, [LineNo]),
     CONSTRAINT FK_OrderItem_OrderID FOREIGN KEY (OrderID) REFERENCES dbo.SalesOrder (OrderID),
     CONSTRAINT FK_OrderItem_VariantID FOREIGN KEY (VariantID) REFERENCES dbo.ProductVariant (VariantID),
-    CONSTRAINT CK_OrderItem_Quantity CHECK (LineNo>0 AND Quantity>0 AND UnitPriceSnapshot>0),
+    CONSTRAINT CK_OrderItem_Quantity CHECK ([LineNo]>0 AND Quantity>0 AND UnitPriceSnapshot>0),
     CONSTRAINT CK_OrderItem_Required CHECK (LEN(LTRIM(RTRIM(ProductNameSnapshot)))>0 AND LEN(LTRIM(RTRIM(VariantLabelSnapshot)))>0)
 );
 GO

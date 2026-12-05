@@ -26,12 +26,12 @@ Do not overwrite it. O2 intentionally refuses any non-empty table, including a p
 Run from the extracted package directory; replace localhost with your SQL Server instance name.
 
 ```powershell
-sqlcmd -S localhost -E -b -i shared/sql/build_o1_o2.sql
-sqlcmd -S localhost -E -b -i shared/sql/verify_o1.sql
-sqlcmd -S localhost -E -b -i shared/sql/08_seed_tests/01_verify_o2.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/build_o1_o2.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/verify_o1.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/08_seed_tests/01_verify_o2.sql
 ```
 
-For path B, replace the first command with `sqlcmd -S localhost -E -b -i shared/sql/seed_all.sql`.
+For path B, replace the first command with `sqlcmd -S localhost -E -b -I -i shared/sql/seed_all.sql`.
 
 ## What to expect
 

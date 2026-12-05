@@ -13,12 +13,13 @@ All endpoints are same-origin, JSON under `/api`. Success: `{ "data": ... }`; er
 | PATCH /api/variants/:id | shopId, editable fields only | EXEC dbo.usp_UpdateProductVariant; `{VariantID}` |
 | DELETE /api/variants/:id | shopId (query) | EXEC dbo.usp_DeleteProductVariant; `{VariantID}` |
 | GET /api/reports/sales | shopId, from, toExclusive, minAmount? | EXEC dbo.usp_GetShopSalesReport; grouped rows |
+| GET /api/orders | shopId, status? (CREATED…EXPIRED) | Read-only TV3 demo of Task 2.4.1: SalesOrder JOIN v_OrderFinancials plus `dbo.fn_CalculateOrderAmount(OrderID)`; amounts as decimal strings, `CalculatedAmount` may be null, `Matches` = cursor result equals `AmountPayable`. Needs `sql/11_application/03_grant_order_overview.sql` (column-level SELECT, no recipient/address columns). |
 
 The UI sends a full editable record on PATCH. Partial PATCH merges fields from the existing search result before calling the procedure; it is not an optimistic-locking API. Concurrent editors may overwrite earlier edits (last writer wins), while the database still enforces its write constraints. No direct DML is issued by backend code. No dynamic SQL is constructed from user input. All parameter names, including optional NULL fields, match `O3_SQL_CONTRACTS.md`. The application has no permission to execute supporting write routines or functions; they remain available for SQL demo by the appropriate role.
 
 ## SQL / HTTP mapping
 
-400: invalid client data or known validation SQL numbers 50301–50306 and 50309–50315. 404: 50201, missing variant on partial PATCH or unknown API. 409: 50104, 50120, 50121, 50307, 50308, 50200. 422: result exceeds safe JS number precision. 503: connection failure. 500: unexpected error (generic, no credentials or stack trace). JSON parsing errors return 400; oversized requests return 413.
+400: invalid client data or known validation SQL numbers 50301–50306, 50309–50315 and 50130–50134. 404: 50201, missing variant on partial PATCH or unknown API. 409: every other business-rule THROW 50100–50999 (keeps the procedure's specific message, e.g. 50104, 50120, 50121, 50307, 50308, 50200, R01–R17 codes), 547 CHECK/FK violation, 2601/2627 duplicate key, 1205/1222 concurrency retry (generic safe messages). 403: 229/230 permission denied (missing GRANT for shopee_app). 422: result exceeds safe JS number precision. 503: connection failure. 500: unexpected error (generic, no credentials or stack trace). JSON parsing errors return 400; oversized requests return 413.
 
 ## Application decisions
 

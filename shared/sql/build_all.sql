@@ -236,16 +236,16 @@ CREATE TABLE dbo.SalesOrder (
 GO
 CREATE TABLE dbo.OrderItem (
     OrderID INT NOT NULL,
-    LineNo INT NOT NULL,
+    [LineNo] INT NOT NULL,
     VariantID INT NOT NULL,
     Quantity INT NOT NULL,
     ProductNameSnapshot NVARCHAR(200) NOT NULL,
     VariantLabelSnapshot NVARCHAR(120) NOT NULL,
     UnitPriceSnapshot DECIMAL(19,0) NOT NULL,
-    CONSTRAINT PK_OrderItem PRIMARY KEY (OrderID, LineNo),
+    CONSTRAINT PK_OrderItem PRIMARY KEY (OrderID, [LineNo]),
     CONSTRAINT FK_OrderItem_OrderID FOREIGN KEY (OrderID) REFERENCES dbo.SalesOrder (OrderID),
     CONSTRAINT FK_OrderItem_VariantID FOREIGN KEY (VariantID) REFERENCES dbo.ProductVariant (VariantID),
-    CONSTRAINT CK_OrderItem_Quantity CHECK (LineNo>0 AND Quantity>0 AND UnitPriceSnapshot>0),
+    CONSTRAINT CK_OrderItem_Quantity CHECK ([LineNo]>0 AND Quantity>0 AND UnitPriceSnapshot>0),
     CONSTRAINT CK_OrderItem_Required CHECK (LEN(LTRIM(RTRIM(ProductNameSnapshot)))>0 AND LEN(LTRIM(RTRIM(VariantLabelSnapshot)))>0)
 );
 GO
@@ -377,16 +377,16 @@ GO
 CREATE TABLE dbo.ReturnItem (
     ReturnID INT NOT NULL,
     OrderID INT NOT NULL,
-    LineNo INT NOT NULL,
+    [LineNo] INT NOT NULL,
     RequestedQty INT NOT NULL,
     ApprovedQty INT NOT NULL,
-    CONSTRAINT PK_ReturnItem PRIMARY KEY (ReturnID, OrderID, LineNo),
+    CONSTRAINT PK_ReturnItem PRIMARY KEY (ReturnID, OrderID, [LineNo]),
     CONSTRAINT FK_ReturnItem_ReturnID FOREIGN KEY (ReturnID) REFERENCES dbo.ReturnRequest (ReturnID),
-    CONSTRAINT FK_ReturnItem_OrderItem FOREIGN KEY (OrderID,LineNo) REFERENCES dbo.OrderItem (OrderID,LineNo),
+    CONSTRAINT FK_ReturnItem_OrderItem FOREIGN KEY (OrderID,[LineNo]) REFERENCES dbo.OrderItem (OrderID,[LineNo]),
     CONSTRAINT CK_ReturnItem_Qty CHECK (RequestedQty>0 AND ApprovedQty>=0 AND ApprovedQty<=RequestedQty)
 );
 GO
-CREATE INDEX IX_ReturnItem_OriginalLine ON dbo.ReturnItem(OrderID,LineNo) INCLUDE (ApprovedQty);
+CREATE INDEX IX_ReturnItem_OriginalLine ON dbo.ReturnItem(OrderID,[LineNo]) INCLUDE (ApprovedQty);
 CREATE INDEX IX_Review_Product ON dbo.Review(ProductID) INCLUDE (Rating);
 GO
 
@@ -395,9 +395,9 @@ CREATE TYPE dbo.OrderLineInput AS TABLE (VariantID INT NOT NULL PRIMARY KEY, Qua
 GO
 CREATE TYPE dbo.ProductImageInput AS TABLE (ImageURL NVARCHAR(400) NOT NULL PRIMARY KEY, IsCover BIT NOT NULL);
 GO
-CREATE TYPE dbo.ReturnLineInput AS TABLE (LineNo INT NOT NULL PRIMARY KEY, RequestedQty INT NOT NULL CHECK (RequestedQty>0));
+CREATE TYPE dbo.ReturnLineInput AS TABLE ([LineNo] INT NOT NULL PRIMARY KEY, RequestedQty INT NOT NULL CHECK (RequestedQty>0));
 GO
-CREATE TYPE dbo.ReturnApprovalInput AS TABLE (LineNo INT NOT NULL PRIMARY KEY, ApprovedQty INT NOT NULL CHECK (ApprovedQty>=0));
+CREATE TYPE dbo.ReturnApprovalInput AS TABLE ([LineNo] INT NOT NULL PRIMARY KEY, ApprovedQty INT NOT NULL CHECK (ApprovedQty>=0));
 GO
 
 -- ===== sql/02_views_functions/01_views.sql =====
@@ -498,26 +498,61 @@ END;
 GO
 
 -- ===== sql/03_triggers/03_purchasing.sql =====
+-- TV3 | Purchasing integrity triggers (Task 1.1 support for R01, R05, R06 and the order lifecycle).
+-- Both triggers are set-based: they never assume a single-row INSERT/UPDATE/DELETE.
+
+-- SalesOrder guard
+--   INSERT : a new order starts in CREATED and its buyer/shop must be allowed to trade (R01).
+--   UPDATE : identity and checkout snapshots are frozen (R06, R02, R17); only OrderStatus may change,
+--            and only along the agreed lifecycle (same table as dbo.usp_TransitionOrder).
+--   DELETE : orders are historical records and are never deleted (R06).
 CREATE TRIGGER dbo.trg_OrderSnapshotsGuard ON dbo.SalesOrder
-AFTER UPDATE, DELETE
+AFTER INSERT, UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
-IF EXISTS (SELECT 1 FROM deleted d LEFT JOIN inserted i ON i.OrderID=d.OrderID WHERE i.OrderID IS NULL)
+    IF NOT EXISTS (SELECT 1 FROM inserted) AND NOT EXISTS (SELECT 1 FROM deleted) RETURN;
+    IF EXISTS (SELECT 1 FROM deleted d LEFT JOIN inserted i ON i.OrderID=d.OrderID WHERE i.OrderID IS NULL)
         THROW 50106, 'R06: Historical orders cannot be deleted.', 1;
+    IF NOT EXISTS (SELECT 1 FROM deleted)
+    BEGIN
+        IF EXISTS (SELECT 1 FROM inserted WHERE OrderStatus<>'CREATED')
+            THROW 50104, 'A new order must start in CREATED status; use dbo.usp_TransitionOrder afterwards.', 1;
+        IF EXISTS (SELECT 1 FROM inserted i
+                   LEFT JOIN dbo.Account a ON a.AccountID=i.BuyerAccountID AND a.AccountStatus='ACTIVE'
+                   LEFT JOIN dbo.BuyerProfile b ON b.AccountID=i.BuyerAccountID AND b.BuyingStatus='ACTIVE'
+                   WHERE a.AccountID IS NULL OR b.AccountID IS NULL)
+            THROW 50101, 'R01: Buyer account and buying profile must both be active when the order is created.', 1;
+        IF EXISTS (SELECT 1 FROM inserted i LEFT JOIN dbo.Shop s ON s.ShopID=i.ShopID AND s.ShopStatus='ACTIVE' WHERE s.ShopID IS NULL)
+            THROW 50101, 'R01: Only active shops accept new orders.', 1;
+        RETURN;
+    END;
     IF EXISTS (SELECT OrderID,BuyerAccountID,ShopID,VoucherID,CreatedAt,DeliveryGroupCode,PaymentMode,RecipientNameSnapshot,RecipientPhoneSnapshot,StreetSnapshot,WardSnapshot,ProvinceSnapshot,ShippingFeeSnapshot,ShopVoucherDiscountSnapshot FROM inserted
                EXCEPT SELECT OrderID,BuyerAccountID,ShopID,VoucherID,CreatedAt,DeliveryGroupCode,PaymentMode,RecipientNameSnapshot,RecipientPhoneSnapshot,StreetSnapshot,WardSnapshot,ProvinceSnapshot,ShippingFeeSnapshot,ShopVoucherDiscountSnapshot FROM deleted)
         THROW 50106, 'R06: Accepted order snapshots and identity are immutable.', 1;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN deleted d ON d.OrderID=i.OrderID
+               WHERE i.OrderStatus<>d.OrderStatus
+                 AND NOT ((d.OrderStatus='CREATED' AND i.OrderStatus='CONFIRMED')
+                       OR (d.OrderStatus='CONFIRMED' AND i.OrderStatus='PROCESSING')
+                       OR (d.OrderStatus IN ('CREATED','CONFIRMED','PROCESSING') AND i.OrderStatus IN ('SHIPPED','CANCELLED','EXPIRED'))
+                       OR (d.OrderStatus='SHIPPED' AND i.OrderStatus='DELIVERED')))
+        THROW 50104, 'Order status transition is not allowed by the order lifecycle.', 1;
 END;
 GO
 
+-- OrderItem guard
+--   UPDATE/DELETE : accepted lines are immutable history (R06).
+--   INSERT        : variant must belong to the order's shop (R05); snapshots must equal the current
+--                   catalogue values (R06); lines can only be written together with a new CREATED
+--                   order, never appended to an order that already has lines.
 CREATE TRIGGER dbo.trg_OrderItemIntegrity ON dbo.OrderItem
 AFTER INSERT, UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
-IF EXISTS (SELECT 1 FROM deleted)
+    IF EXISTS (SELECT 1 FROM deleted)
         THROW 50106, 'R06: Accepted order lines cannot be updated or deleted.', 1;
+    IF NOT EXISTS (SELECT 1 FROM inserted) RETURN;
     IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.SalesOrder o ON o.OrderID=i.OrderID
                JOIN dbo.ProductVariant v ON v.VariantID=i.VariantID JOIN dbo.Product p ON p.ProductID=v.ProductID
                WHERE o.ShopID<>p.ShopID)
@@ -525,6 +560,12 @@ IF EXISTS (SELECT 1 FROM deleted)
     IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.ProductVariant v ON v.VariantID=i.VariantID JOIN dbo.Product p ON p.ProductID=v.ProductID
                WHERE i.UnitPriceSnapshot<>v.Price OR i.ProductNameSnapshot<>p.Title OR i.VariantLabelSnapshot<>v.VariantLabel)
         THROW 50106, 'R06: New lines must capture current catalogue values.', 1;
+    IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.SalesOrder o ON o.OrderID=i.OrderID WHERE o.OrderStatus<>'CREATED')
+        THROW 50106, 'R06: Lines cannot be added after the order has left CREATED.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.OrderItem oi
+               WHERE oi.OrderID IN (SELECT OrderID FROM inserted)
+                 AND NOT EXISTS (SELECT 1 FROM inserted i WHERE i.OrderID=oi.OrderID AND i.[LineNo]=oi.[LineNo]))
+        THROW 50106, 'R06: An accepted order is frozen; all of its lines must be created together at checkout.', 1;
 END;
 GO
 
@@ -616,10 +657,10 @@ BEGIN
     SET NOCOUNT ON;
 IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.ReturnRequest r ON r.ReturnID=i.ReturnID WHERE r.OrderID<>i.OrderID)
         THROW 50112, 'R12: Return line must belong to the request order.', 1;
-    IF EXISTS (SELECT 1 FROM (SELECT OrderID,LineNo FROM inserted UNION SELECT OrderID,LineNo FROM deleted) a
-        JOIN dbo.OrderItem oi ON oi.OrderID=a.OrderID AND oi.LineNo=a.LineNo
-        JOIN dbo.ReturnItem ri ON ri.OrderID=a.OrderID AND ri.LineNo=a.LineNo
-        GROUP BY oi.OrderID,oi.LineNo,oi.Quantity HAVING SUM(CONVERT(BIGINT,ri.ApprovedQty))>oi.Quantity)
+    IF EXISTS (SELECT 1 FROM (SELECT OrderID,[LineNo] FROM inserted UNION SELECT OrderID,[LineNo] FROM deleted) a
+        JOIN dbo.OrderItem oi ON oi.OrderID=a.OrderID AND oi.[LineNo]=a.[LineNo]
+        JOIN dbo.ReturnItem ri ON ri.OrderID=a.OrderID AND ri.[LineNo]=a.[LineNo]
+        GROUP BY oi.OrderID,oi.[LineNo],oi.Quantity HAVING SUM(CONVERT(BIGINT,ri.ApprovedQty))>oi.Quantity)
         THROW 50110, 'R10: Cumulative approved returns exceed the purchased quantity.', 1;
 END;
 GO
@@ -1012,6 +1053,14 @@ END;
 GO
 
 -- ===== sql/04_procedures/04_purchasing.sql =====
+-- TV3 | Purchasing write procedures (Task 1.1 support): cart, checkout, order lifecycle.
+-- Protocol shared by every write routine: SET XACT_ABORT ON, one transaction, the shared
+-- application lock (dbo.usp_AcquireWriteLock) before any business read, THROW with a specific
+-- error number/message, and ROLLBACK of the whole transaction on failure.
+-- TV3 input-validation codes: 50130 payment mode, 50131 delivery group, 50132 timestamp,
+-- 50133 cart quantity/variant, 50134 order status input.
+
+-- Add, change or remove one cart line. Quantity 0 removes the line. A cart never reserves stock (R04).
 CREATE PROCEDURE dbo.usp_SetCartItem
 @BuyerAccountID INT, @VariantID INT, @Quantity INT, @UpdatedAt DATETIME2(3)
 AS
@@ -1022,17 +1071,21 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
         EXEC dbo.usp_AcquireWriteLock;
-        DECLARE @CartID INT;
-        SELECT @CartID=CartID FROM dbo.Cart WHERE BuyerAccountID=@BuyerAccountID;
+        DECLARE @CartID INT, @CartCreatedAt DATETIME2(3);
+        SELECT @CartID=CartID,@CartCreatedAt=CreatedAt FROM dbo.Cart WHERE BuyerAccountID=@BuyerAccountID;
         IF @CartID IS NULL THROW 50201, 'Buyer cart not found.', 1;
         IF @Quantity IS NULL OR @Quantity<0 THROW 50202, 'Cart quantity must be zero or positive.', 1;
+        IF @VariantID IS NULL OR NOT EXISTS (SELECT 1 FROM dbo.ProductVariant WHERE VariantID=@VariantID)
+            THROW 50133, 'Variant not found; a cart line must reference an existing SKU.', 1;
+        IF @UpdatedAt IS NULL OR @UpdatedAt<@CartCreatedAt
+            THROW 50132, 'Cart update time is required and cannot be earlier than the cart creation time.', 1;
         IF @Quantity=0 DELETE dbo.CartItem WHERE CartID=@CartID AND VariantID=@VariantID;
         ELSE
         BEGIN
             UPDATE dbo.CartItem SET Quantity=@Quantity WHERE CartID=@CartID AND VariantID=@VariantID;
             IF @@ROWCOUNT=0 INSERT dbo.CartItem(CartID,VariantID,Quantity) VALUES(@CartID,@VariantID,@Quantity);
         END;
-        UPDATE dbo.Cart SET UpdatedAt=@UpdatedAt WHERE CartID=@CartID;
+        UPDATE dbo.Cart SET UpdatedAt=CASE WHEN UpdatedAt>@UpdatedAt THEN UpdatedAt ELSE @UpdatedAt END WHERE CartID=@CartID;
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
@@ -1042,11 +1095,14 @@ BEGIN
 END;
 GO
 
+-- Checkout for ONE shop / delivery group. Creates SalesOrder + all OrderItem rows atomically,
+-- freezes snapshots (R02, R06), applies the voucher (R11), reserves stock (R04).
+-- @RemoveFromCart=1 also deletes the purchased variants from the buyer's cart in the same transaction.
 CREATE PROCEDURE dbo.usp_PlaceOrder
 @BuyerAccountID INT, @ShopID INT, @DeliveryGroupCode NVARCHAR(80), @PaymentMode VARCHAR(16),
 @CreatedAt DATETIME2(3), @ShippingFee DECIMAL(19,0), @Lines dbo.OrderLineInput READONLY, @OrderID INT OUTPUT,
 @VoucherID INT=NULL, @AddressID INT=NULL, @RecipientName NVARCHAR(120)=NULL, @RecipientPhone VARCHAR(16)=NULL,
-@Street NVARCHAR(250)=NULL, @Ward NVARCHAR(120)=NULL, @Province NVARCHAR(120)=NULL
+@Street NVARCHAR(250)=NULL, @Ward NVARCHAR(120)=NULL, @Province NVARCHAR(120)=NULL, @RemoveFromCart BIT=0
 AS
 BEGIN
     SET NOCOUNT ON;
@@ -1055,6 +1111,14 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
         EXEC dbo.usp_AcquireWriteLock;
+        SET @OrderID=NULL;
+        -- 1. Plain input validation (no table access needed).
+        IF @PaymentMode IS NULL OR @PaymentMode NOT IN ('PREPAID_ONLINE','COD')
+            THROW 50130, 'Payment mode must be PREPAID_ONLINE or COD.', 1;
+        IF @DeliveryGroupCode IS NULL OR LEN(LTRIM(RTRIM(@DeliveryGroupCode)))=0
+            THROW 50131, 'Delivery group code is required.', 1;
+        IF @CreatedAt IS NULL THROW 50132, 'Order creation time is required.', 1;
+        -- 2. R01 buyer/shop eligibility and R13 carrier readiness.
         IF NOT EXISTS (SELECT 1 FROM dbo.Account a JOIN dbo.BuyerProfile b ON b.AccountID=a.AccountID
                        WHERE a.AccountID=@BuyerAccountID AND a.AccountStatus='ACTIVE' AND b.BuyingStatus='ACTIVE')
             THROW 50101, 'R01: Buyer account and buying profile must both be active.', 1;
@@ -1062,12 +1126,24 @@ BEGIN
             THROW 50101, 'R01: Only active shops accept new orders.', 1;
         IF NOT EXISTS (SELECT 1 FROM dbo.ShopCarrier sc JOIN dbo.Carrier c ON c.CarrierID=sc.CarrierID WHERE sc.ShopID=@ShopID AND sc.IsEnabled=1 AND c.Status='ACTIVE')
             THROW 50113, 'R13: Shop must have an enabled active carrier.', 1;
+        IF @PaymentMode='COD' AND NOT EXISTS (SELECT 1 FROM dbo.ShopCarrier sc JOIN dbo.Carrier c ON c.CarrierID=sc.CarrierID
+                                               WHERE sc.ShopID=@ShopID AND sc.IsEnabled=1 AND c.Status='ACTIVE' AND c.SupportsCOD=1)
+            THROW 50113, 'R13: A COD order needs an enabled active carrier that supports cash on delivery.', 1;
+        -- 3. Lines: at least one, all purchasable in this shop (R05), enough available stock (R04).
         IF NOT EXISTS (SELECT 1 FROM @Lines) THROW 50117, 'R17: An order must contain at least one line.', 1;
         IF EXISTS (SELECT 1 FROM @Lines l LEFT JOIN dbo.ProductVariant v ON v.VariantID=l.VariantID LEFT JOIN dbo.Product p ON p.ProductID=v.ProductID
             WHERE v.VariantID IS NULL OR p.ShopID<>@ShopID OR p.ListingStatus<>'ACTIVE')
             THROW 50105, 'R05: All order lines must be active listings in the selected shop.', 1;
-        IF EXISTS (SELECT 1 FROM @Lines l JOIN dbo.ProductVariant v ON v.VariantID=l.VariantID WHERE l.Quantity>v.PhysicalStock-v.ReservedStock)
-            THROW 50104, 'R04: Insufficient available stock.', 1;
+        DECLARE @ShortVariant INT, @Available INT, @Wanted INT, @Msg NVARCHAR(400);
+        SELECT TOP (1) @ShortVariant=v.VariantID, @Available=v.PhysicalStock-v.ReservedStock, @Wanted=l.Quantity
+        FROM @Lines l JOIN dbo.ProductVariant v ON v.VariantID=l.VariantID
+        WHERE l.Quantity>v.PhysicalStock-v.ReservedStock ORDER BY v.VariantID;
+        IF @ShortVariant IS NOT NULL
+        BEGIN
+            SET @Msg=CONCAT(N'R04: Insufficient available stock for VariantID ', @ShortVariant, N' (available ', @Available, N', requested ', @Wanted, N').');
+            THROW 50104, @Msg, 1;
+        END;
+        -- 4. Delivery details (R02): saved address of the buyer, or complete directly entered details.
         IF @AddressID IS NOT NULL
         BEGIN
             IF NOT EXISTS (SELECT 1 FROM dbo.Address WHERE AddressID=@AddressID AND AccountID=@BuyerAccountID)
@@ -1075,32 +1151,53 @@ BEGIN
             SELECT @RecipientName=ReceiverName,@RecipientPhone=ReceiverPhone,@Street=StreetDetail,@Ward=Ward,@Province=Province
             FROM dbo.Address WHERE AddressID=@AddressID;
         END;
-        IF @RecipientName IS NULL OR @RecipientPhone IS NULL OR @Street IS NULL OR @Ward IS NULL OR @Province IS NULL
-            THROW 50102, 'R02: Complete delivery details are required.', 1;
-        DECLARE @Subtotal DECIMAL(19,0), @Discount DECIMAL(19,0);
-        SELECT @Subtotal=SUM(CAST(l.Quantity AS DECIMAL(19,0))*v.Price) FROM @Lines l JOIN dbo.ProductVariant v ON v.VariantID=l.VariantID;
+        IF LEN(LTRIM(RTRIM(ISNULL(@RecipientName,N''))))=0 OR LEN(LTRIM(RTRIM(ISNULL(@Street,N''))))=0
+           OR LEN(LTRIM(RTRIM(ISNULL(@Ward,N''))))=0 OR LEN(LTRIM(RTRIM(ISNULL(@Province,N''))))=0 OR @RecipientPhone IS NULL
+            THROW 50102, 'R02: Complete delivery details are required (recipient, phone, street, ward, province).', 1;
+        IF LEN(@RecipientPhone) NOT BETWEEN 8 AND 16
+           OR (CASE WHEN LEFT(@RecipientPhone,1)='+' THEN SUBSTRING(@RecipientPhone,2,16) ELSE @RecipientPhone END) COLLATE Latin1_General_100_BIN2 LIKE '%[^0-9]%'
+           OR LEN(REPLACE(@RecipientPhone,'+','')) NOT BETWEEN 8 AND 15
+            THROW 50102, 'R02: Recipient phone must contain 8-15 digits, optionally starting with +.', 1;
+        -- 5. Money (R11, R17): subtotal from current prices, voucher discount, payable within DECIMAL(19,0).
+        IF @ShippingFee IS NULL OR @ShippingFee<0 THROW 50117, 'R17: Invalid shipping fee or discount.', 1;
+        DECLARE @Subtotal38 DECIMAL(38,0), @Subtotal DECIMAL(19,0), @Discount DECIMAL(19,0);
+        SELECT @Subtotal38=SUM(CAST(l.Quantity AS DECIMAL(38,0))*v.Price) FROM @Lines l JOIN dbo.ProductVariant v ON v.VariantID=l.VariantID;
+        IF @Subtotal38+@ShippingFee>9999999999999999999
+            THROW 50117, 'R17: Order amount exceeds the supported money range DECIMAL(19,0).', 1;
+        SET @Subtotal=CONVERT(DECIMAL(19,0),@Subtotal38);
         EXEC dbo.usp_ValidateVoucherForOrder @VoucherID,@ShopID,@CreatedAt,@Subtotal,@Discount OUTPUT;
-        IF @ShippingFee IS NULL OR @ShippingFee<0 OR @Discount<0 OR @Discount>@Subtotal
+        IF @Discount IS NULL OR @Discount<0 OR @Discount>@Subtotal
             THROW 50117, 'R17: Invalid shipping fee or discount.', 1;
-        -- Fail before writing if the final amount exceeds the agreed money domain.
-        DECLARE @Payable DECIMAL(19,0)=@Subtotal+@ShippingFee-@Discount;
+        -- 6. Write header, lines and reservations in one transaction.
         INSERT dbo.SalesOrder(BuyerAccountID,ShopID,VoucherID,CreatedAt,OrderStatus,DeliveryGroupCode,PaymentMode,
             RecipientNameSnapshot,RecipientPhoneSnapshot,StreetSnapshot,WardSnapshot,ProvinceSnapshot,ShippingFeeSnapshot,ShopVoucherDiscountSnapshot)
         VALUES(@BuyerAccountID,@ShopID,@VoucherID,@CreatedAt,'CREATED',@DeliveryGroupCode,@PaymentMode,@RecipientName,@RecipientPhone,@Street,@Ward,@Province,@ShippingFee,@Discount);
         SET @OrderID=CONVERT(INT,SCOPE_IDENTITY());
-        INSERT dbo.OrderItem(OrderID,LineNo,VariantID,Quantity,ProductNameSnapshot,VariantLabelSnapshot,UnitPriceSnapshot)
+        INSERT dbo.OrderItem(OrderID,[LineNo],VariantID,Quantity,ProductNameSnapshot,VariantLabelSnapshot,UnitPriceSnapshot)
         SELECT @OrderID,CONVERT(INT,ROW_NUMBER() OVER(ORDER BY l.VariantID)),l.VariantID,l.Quantity,p.Title,v.VariantLabel,v.Price
         FROM @Lines l JOIN dbo.ProductVariant v ON v.VariantID=l.VariantID JOIN dbo.Product p ON p.ProductID=v.ProductID;
         UPDATE v SET ReservedStock=v.ReservedStock+l.Quantity FROM dbo.ProductVariant v JOIN @Lines l ON l.VariantID=v.VariantID;
+        IF @RemoveFromCart=1
+        BEGIN
+            DELETE ci FROM dbo.CartItem ci JOIN dbo.Cart c ON c.CartID=ci.CartID JOIN @Lines l ON l.VariantID=ci.VariantID
+            WHERE c.BuyerAccountID=@BuyerAccountID;
+            IF @@ROWCOUNT>0
+                UPDATE dbo.Cart SET UpdatedAt=CASE WHEN UpdatedAt>@CreatedAt THEN UpdatedAt ELSE @CreatedAt END WHERE BuyerAccountID=@BuyerAccountID;
+        END;
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
         IF XACT_STATE()<>0 ROLLBACK TRANSACTION;
+        SET @OrderID=NULL;
         THROW;
     END CATCH;
 END;
 GO
 
+-- Order lifecycle (A1 section 4): CREATED -> CONFIRMED -> PROCESSING -> SHIPPED -> DELIVERED;
+-- any pre-handover state -> CANCELLED / EXPIRED. Stock: SHIPPED consumes the reservation
+-- (Physical and Reserved both decrease); CANCELLED/EXPIRED only release Reserved.
+-- Voucher usage is derived from OrderStatus, so closing an order releases the use automatically.
 CREATE PROCEDURE dbo.usp_TransitionOrder
 @OrderID INT, @NewStatus VARCHAR(16)
 AS
@@ -1111,12 +1208,17 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
         EXEC dbo.usp_AcquireWriteLock;
-        DECLARE @Old VARCHAR(16), @Mode VARCHAR(16);
+        IF @NewStatus IS NULL OR @NewStatus NOT IN ('CREATED','CONFIRMED','PROCESSING','SHIPPED','DELIVERED','CANCELLED','EXPIRED')
+            THROW 50134, 'Target order status must be CONFIRMED, PROCESSING, SHIPPED, DELIVERED, CANCELLED or EXPIRED.', 1;
+        DECLARE @Old VARCHAR(16), @Mode VARCHAR(16), @Msg NVARCHAR(400);
         SELECT @Old=OrderStatus,@Mode=PaymentMode FROM dbo.SalesOrder WHERE OrderID=@OrderID;
         IF @Old IS NULL THROW 50201, 'Order not found.', 1;
-        IF @NewStatus IS NULL OR NOT ((@Old='CREATED' AND @NewStatus='CONFIRMED') OR (@Old='CONFIRMED' AND @NewStatus='PROCESSING')
+        IF NOT ((@Old='CREATED' AND @NewStatus='CONFIRMED') OR (@Old='CONFIRMED' AND @NewStatus='PROCESSING')
          OR (@Old IN ('CREATED','CONFIRMED','PROCESSING') AND @NewStatus IN ('SHIPPED','CANCELLED','EXPIRED')) OR (@Old='SHIPPED' AND @NewStatus='DELIVERED'))
-            THROW 50104, 'Order status transition is not allowed.', 1;
+        BEGIN
+            SET @Msg=CONCAT(N'Order status transition ', @Old, N' -> ', @NewStatus, N' is not allowed.');
+            THROW 50104, @Msg, 1;
+        END;
         IF @NewStatus IN ('CANCELLED','EXPIRED')
         BEGIN
             IF EXISTS (SELECT 1 FROM dbo.PaymentAttempt WHERE OrderID=@OrderID AND Status='SUCCESS')
@@ -1368,11 +1470,11 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM dbo.SalesOrder WHERE OrderID=@OrderID AND BuyerAccountID=@BuyerAccountID AND CreatedAt<=@RequestedAt)
             THROW 50112, 'R12: Only the original buyer may request a return for this order.', 1;
         IF NOT EXISTS(SELECT 1 FROM @Lines) THROW 50112, 'R12: Return request must contain at least one line.', 1;
-        IF EXISTS (SELECT 1 FROM @Lines l LEFT JOIN dbo.OrderItem oi ON oi.OrderID=@OrderID AND oi.LineNo=l.LineNo WHERE oi.OrderID IS NULL)
+        IF EXISTS (SELECT 1 FROM @Lines l LEFT JOIN dbo.OrderItem oi ON oi.OrderID=@OrderID AND oi.[LineNo]=l.[LineNo] WHERE oi.OrderID IS NULL)
             THROW 50112, 'R12: Return request references a missing original order line.', 1;
         INSERT dbo.ReturnRequest(OrderID,Reason,Status,RequestedAt,RefundAmount) VALUES(@OrderID,@Reason,'REQUESTED',@RequestedAt,0);
         SET @ReturnID=CONVERT(INT,SCOPE_IDENTITY());
-        INSERT dbo.ReturnItem(ReturnID,OrderID,LineNo,RequestedQty,ApprovedQty) SELECT @ReturnID,@OrderID,LineNo,RequestedQty,0 FROM @Lines;
+        INSERT dbo.ReturnItem(ReturnID,OrderID,[LineNo],RequestedQty,ApprovedQty) SELECT @ReturnID,@OrderID,[LineNo],RequestedQty,0 FROM @Lines;
         COMMIT TRANSACTION;
     END TRY
     BEGIN CATCH
@@ -1397,15 +1499,15 @@ BEGIN
         IF @OldStatus IS NULL THROW 50112, 'R12: Return request must belong to the processing shop.', 1;
         IF @Status IS NULL OR NOT ((@OldStatus='REQUESTED' AND @Status IN ('APPROVED','REJECTED')) OR (@OldStatus='APPROVED' AND @Status IN ('APPROVED','COMPLETED')))
             THROW 50112, 'Return status transition is not allowed.', 1;
-        IF EXISTS (SELECT LineNo FROM @Approvals EXCEPT SELECT LineNo FROM dbo.ReturnItem WHERE ReturnID=@ReturnID)
-         OR EXISTS (SELECT LineNo FROM dbo.ReturnItem WHERE ReturnID=@ReturnID EXCEPT SELECT LineNo FROM @Approvals)
+        IF EXISTS (SELECT [LineNo] FROM @Approvals EXCEPT SELECT [LineNo] FROM dbo.ReturnItem WHERE ReturnID=@ReturnID)
+         OR EXISTS (SELECT [LineNo] FROM dbo.ReturnItem WHERE ReturnID=@ReturnID EXCEPT SELECT [LineNo] FROM @Approvals)
             THROW 50112, 'Approval must specify exactly the lines of the return request.', 1;
         IF @Status='REJECTED' AND EXISTS (SELECT 1 FROM @Approvals WHERE ApprovedQty<>0) THROW 50110, 'Rejected return must approve zero units.', 1;
         IF @Status IN ('APPROVED','COMPLETED') AND NOT EXISTS (SELECT 1 FROM @Approvals WHERE ApprovedQty>0) THROW 50110, 'Approved return must contain an approved quantity.', 1;
-        IF @Status='COMPLETED' AND (EXISTS(SELECT 1 FROM @Approvals a JOIN dbo.ReturnItem i ON i.ReturnID=@ReturnID AND i.LineNo=a.LineNo WHERE a.ApprovedQty<>i.ApprovedQty)
+        IF @Status='COMPLETED' AND (EXISTS(SELECT 1 FROM @Approvals a JOIN dbo.ReturnItem i ON i.ReturnID=@ReturnID AND i.[LineNo]=a.[LineNo] WHERE a.ApprovedQty<>i.ApprovedQty)
             OR EXISTS (SELECT 1 FROM dbo.ReturnRequest WHERE ReturnID=@ReturnID AND RefundAmount<>@RefundAmount))
             THROW 50110, 'Completion must preserve the approved quantities and refund amount.', 1;
-        UPDATE i SET ApprovedQty=a.ApprovedQty FROM dbo.ReturnItem i JOIN @Approvals a ON a.LineNo=i.LineNo WHERE i.ReturnID=@ReturnID;
+        UPDATE i SET ApprovedQty=a.ApprovedQty FROM dbo.ReturnItem i JOIN @Approvals a ON a.[LineNo]=i.[LineNo] WHERE i.ReturnID=@ReturnID;
         UPDATE dbo.ReturnRequest SET Status=@Status,RefundAmount=@RefundAmount WHERE ReturnID=@ReturnID;
         COMMIT TRANSACTION;
     END TRY

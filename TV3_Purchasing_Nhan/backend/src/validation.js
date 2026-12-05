@@ -46,12 +46,26 @@ export function report(q) {
 export function safeRows(rows, columns) {
   return rows.map(row=>{const copy={...row}; for(const key of columns){const v=copy[key]; if(typeof v==='string'&&/^\d+$/.test(v)) {copy[key]=v;continue;} if(typeof v==='bigint'&&v>=0n){copy[key]=v.toString();continue;} if(!Number.isSafeInteger(v)||v<0) throw new ApiError(422,'PRECISION_LIMIT','A database amount exceeds the safe numeric range of this demo driver. Use SSMS for the exact value.');copy[key]=String(v);}return copy;});
 }
+export const ORDER_STATUSES=['CREATED','CONFIRMED','PROCESSING','SHIPPED','DELIVERED','CANCELLED','EXPIRED'];
+export function orders(q) {
+  keys(q,['shopId','status']);
+  return {shopId:integer(q.shopId,'shopId'),status:choice(q.status,'status',ORDER_STATUSES)};
+}
+// SQL Server error numbers -> HTTP. Business errors keep the procedure's own specific message.
+//   50201 not found -> 404; 50301-50315 and 50130-50134 input validation -> 400;
+//   any other user-defined business rule (THROW 50100-50999) -> 409;
+//   547 CHECK/FK, 2601/2627 duplicate key -> 409 with a short safe message; 1205 deadlock / 1222 lock timeout -> 409 retry;
+//   229/230 permission denied -> 403 (application role is missing a GRANT); connection failures -> 503.
 export function normalizeError(e) {
   if(e instanceof ApiError)return e;
   const n=e.number??e.originalError?.info?.number;
-  if((n>=50301&&n<=50306)||(n>=50309&&n<=50315))return new ApiError(400,`SQL_${n}`,e.message);
+  if((n>=50301&&n<=50306)||(n>=50309&&n<=50315)||(n>=50130&&n<=50134))return new ApiError(400,`SQL_${n}`,e.message);
   if(n===50201)return new ApiError(404,`SQL_${n}`,e.message);
-  if([50104,50120,50121,50307,50308,50200].includes(n))return new ApiError(409,`SQL_${n}`,e.message);
+  if(Number.isInteger(n)&&n>=50100&&n<=50999)return new ApiError(409,`SQL_${n}`,e.message);
+  if(n===547)return new ApiError(409,'SQL_CONSTRAINT','The change violates a database constraint (check, foreign key or stock rule). No data was changed.');
+  if(n===2601||n===2627)return new ApiError(409,'SQL_DUPLICATE','A record with the same unique value already exists. No data was changed.');
+  if(n===1205||n===1222)return new ApiError(409,'SQL_RETRY','The database was busy with a concurrent change. Please retry.');
+  if(n===229||n===230)return new ApiError(403,'SQL_PERMISSION','The application login is not permitted to run this database operation. Check the shopee_app grants.');
   if(['ESOCKET','ETIMEOUT','ELOGIN','ENOTOPEN','ECONNCLOSED','EINSTLOOKUP','ECONNREFUSED'].includes(e.code))return new ApiError(503,'DATABASE_UNAVAILABLE','SQL Server is unavailable. Check the local connection settings and database service.');
   return new ApiError(500,'INTERNAL_ERROR','An unexpected server error occurred. Check the server console.');
 }

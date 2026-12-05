@@ -5,7 +5,13 @@ Target: Microsoft SQL Server 2019 or 2022 (T-SQL), local development / classroom
 
 This package implements the 22-table relational schema from Assignment 1 §6, its 17 semantic rules and related business constraints. It follows the English Assignment 2 Implementation & Work Allocation plan v1.0. It adds only the planned `Shipment.CurrentStatus` stored column. The other derived values are calculated on read.
 
-**Status:** implementation and static verification completed; SQL Server compilation, runtime tests and concurrent-session tests have not been executed in the authoring environment. Do not treat this as runtime acceptance evidence.
+**Status (2026-12-05):** built and tested on SQL Server 2022 (Developer, Docker) using scratch databases: O1 build/verify/smoke/permissions/invariants, O2 seed (253 rows) and exact verification, O3 install and `run_o3_tests.sql`, TV3 purchasing demo, a two-session checkout race, the Node unit/HTTP tests, the live API regression and the Chromium end-to-end test all pass. The team's own `ShopeeDB` was not used for these runs.
+
+Fixes made for that run: `OrderItem.[LineNo]` / `ReturnItem.[LineNo]` are quoted everywhere (`LINENO` is a reserved T-SQL keyword, so the unquoted name stopped every build); the TV3 seed no longer puts the safe-delete fixture `DEMO-P03-B` in a cart; tests look up the renamed product `Cotton T-Shirt - Updated`.
+
+**Command-line note:** always pass `-I` to `sqlcmd` (QUOTED_IDENTIFIER ON, as SSMS does). Without it, writes to tables with filtered indexes fail with Msg 1934.
+
+**Keeping the one-file builds in sync:** the `shared/sql/build_*.sql`, `install_o3.sql`, `seed_all.sql`, scratch builds and `run_o3_tests.sql` are concatenations of the member fragments. After editing any fragment run `node shared/tools/build_sql.mjs` (and `node shared/tools/build_sql.mjs --check` to verify).
 
 ## 1. Quick start (SSMS)
 
@@ -21,9 +27,9 @@ If the build reports any error, stop. A partial build may remain; do not rerun o
 Run from the extracted package root. Replace `localhost` with the actual SQL Server instance name. Windows integrated authentication is shown; configure credentials locally, never in Git.
 
 ```powershell
-sqlcmd -S localhost -E -b -i shared/sql/build_all.sql
-sqlcmd -S localhost -E -b -i shared/sql/verify_o1.sql
-sqlcmd -S localhost -E -b -i shared/sql/06_tests/02_invariants.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/build_all.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/verify_o1.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/06_tests/02_invariants.sql
 ```
 
 If your SQL Server uses an encrypted connection with a self-signed certificate, configure trust for your local development instance according to your environment; do not disable certificate validation in production.
@@ -33,10 +39,10 @@ If your SQL Server uses an encrypted connection with a self-signed certificate, 
 Run these scripts in order on a disposable instance/database, preferably via `sqlcmd -b` so errors return nonzero. The first build requires SQLCMD Mode in SSMS. No test data is inserted into `ShopeeDB`.
 
 ```powershell
-sqlcmd -S localhost -E -b -i shared/sql/06_tests/00_build_scratch.sql
-sqlcmd -S localhost -E -b -i shared/sql/06_tests/01_smoke_scratch.sql
-sqlcmd -S localhost -E -b -i shared/sql/06_tests/03_permissions_scratch.sql
-sqlcmd -S localhost -E -b -i shared/sql/06_tests/04_verify_scratch.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/06_tests/00_build_scratch.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/06_tests/01_smoke_scratch.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/06_tests/03_permissions_scratch.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/06_tests/04_verify_scratch.sql
 ```
 
 The scratch database is `ShopeeDB_O1_Test`. The smoke script creates a small synthetic fixture, tests valid and invalid operations, and intentionally retains test rows. It refuses an already populated scratch database. This fixture is **not** the O2 sample dataset. See `TV5_AfterSales_Kien/docs/CONCURRENCY_TESTS.md` for manual two-session tests. Save actual results to the team's test report; the included static report is not proof of execution. Run each script in a fresh session using the usual READ COMMITTED isolation level and standard SQL Server ANSI settings.

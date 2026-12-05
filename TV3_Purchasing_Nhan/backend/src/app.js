@@ -16,6 +16,7 @@ export function makeApp(service,{staticDir}={}){
   app.patch('/api/variants/:id',route(req=>{keys(req.query,[]);if(!req.is('application/json'))throw new ApiError(415,'JSON_REQUIRED','Use application/json.');return service.update(req.params.id,req.body);}));
   app.delete('/api/variants/:id',route(req=>service.remove(req.params.id,req.query)));
   app.get('/api/reports/sales',route(req=>service.report(req.query)));
+  app.get('/api/orders',route(req=>service.orders(req.query)));
   app.use('/api',(req,res,next)=>next(new ApiError(404,'NOT_FOUND','API endpoint not found.')));
   if(staticDir&&existsSync(join(staticDir,'index.html'))){app.use(express.static(staticDir));app.get('*',(req,res)=>res.sendFile(join(staticDir,'index.html')));}
   else app.get('/',(req,res)=>res.type('text').send('Shopee API. Run npm run dev:web or npm run build for the UI.'));

@@ -111,7 +111,7 @@ EXEC dbo.usp_SaveAddress @a,N'Buyer','0900000001',N'Changed street',N'Ward',N'Pr
 IF (SELECT StreetSnapshot FROM dbo.SalesOrder WHERE OrderID=@order)<>N'Original street' THROW 50903,'Snapshot changed.',1;
 EXEC dbo.usp_DeleteAddress @a,@address;
 EXEC dbo.usp_UpdateProduct @p,@leaf,N'New name',N'Test product','NEW','ACTIVE';
-IF (SELECT ProductNameSnapshot FROM dbo.OrderItem WHERE OrderID=@order AND LineNo=1)<>N'O1 Shirt' THROW 50903,'Title snapshot changed.',1;
+IF (SELECT ProductNameSnapshot FROM dbo.OrderItem WHERE OrderID=@order AND [LineNo]=1)<>N'O1 Shirt' THROW 50903,'Title snapshot changed.',1;
 PRINT 'PASS: R02/R06 historical snapshots and R09 review';
 EXEC dbo.usp_SetAccountStatus @a,'SUSPENDED';
 BEGIN TRY
@@ -174,7 +174,7 @@ END CATCH;
 UPDATE @lines SET Quantity=1;
 BEGIN TRY
  BEGIN TRANSACTION; EXEC dbo.usp_AcquireWriteLock;
- UPDATE dbo.OrderItem SET Quantity=4 WHERE OrderID=@order AND LineNo=1;
+ UPDATE dbo.OrderItem SET Quantity=4 WHERE OrderID=@order AND [LineNo]=1;
  COMMIT TRANSACTION;
  THROW 50999,'Expected rejection: R06 immutable order item',1;
 END TRY
@@ -409,7 +409,7 @@ BEGIN CATCH
 END CATCH;
 BEGIN TRY
  BEGIN TRANSACTION; EXEC dbo.usp_AcquireWriteLock;
- INSERT dbo.ReturnItem(ReturnID,OrderID,LineNo,RequestedQty,ApprovedQty) VALUES(@ret3,@cod,1,1,0);
+ INSERT dbo.ReturnItem(ReturnID,OrderID,[LineNo],RequestedQty,ApprovedQty) VALUES(@ret3,@cod,1,1,0);
  COMMIT TRANSACTION;
  THROW 50999,'Expected rejection: R12 cross-order return line',1;
 END TRY
@@ -418,7 +418,7 @@ BEGIN CATCH
  IF ERROR_NUMBER() NOT IN (50112) THROW;
  PRINT 'PASS: R12 cross-order return line rejected';
 END CATCH;
-IF (SELECT SUM(ApprovedQty) FROM dbo.ReturnItem WHERE OrderID=@order AND LineNo=1)<>3 THROW 50903,'Return approval rollback mismatch.',1;
+IF (SELECT SUM(ApprovedQty) FROM dbo.ReturnItem WHERE OrderID=@order AND [LineNo]=1)<>3 THROW 50903,'Return approval rollback mismatch.',1;
 EXEC dbo.usp_PlaceOrder @a,@shop,N'G2','COD','2026-10-04',0,@lines,@cancel OUTPUT,@VoucherID=@voucher2,@RecipientName=N'Test',@RecipientPhone='0900000001',@Street=N'Street',@Ward=N'Ward',@Province=N'Province';
 IF (SELECT ShopVoucherDiscountSnapshot FROM dbo.SalesOrder WHERE OrderID=@cancel)<>10000 THROW 50903,'Percent voucher amount mismatch.',1;
 EXEC dbo.usp_TransitionOrder @cancel,'CANCELLED';

@@ -1,4 +1,4 @@
-import {ApiError,keys,integer,search,variant,editable,report,safeRows} from './validation.js';
+import {ApiError,keys,integer,search,variant,editable,report,orders,safeRows} from './validation.js';
 // db adapter receives names and validated values, never user-provided SQL.
 export function makeService(db){
   const list=async q=>safeRows(await db.search(search(q)),['Price']);
@@ -22,6 +22,13 @@ export function makeService(db){
       return db.update({...variant(merged,false),variantId});
     },
     remove:(id,q)=>{keys(q,['shopId']);return db.remove({variantId:integer(id,'variantId'),shopId:integer(q.shopId,'shopId')});},
-    report:async q=>safeRows(await db.report(report(q)),['PaidOrders','GrossPaidAmount'])
+    report:async q=>safeRows(await db.report(report(q)),['PaidOrders','GrossPaidAmount']),
+    // CalculatedAmount (cursor function) may be NULL for an invalid order; every other amount is required.
+    orders:async q=>(await db.orders(orders(q))).map(r=>{
+      const {CalculatedAmount,...rest}=r;
+      const [safe]=safeRows([rest],['ItemSubtotal','ShippingFee','Discount','AmountPayable']);
+      const calc=CalculatedAmount===null||CalculatedAmount===undefined?null:safeRows([{CalculatedAmount}],['CalculatedAmount'])[0].CalculatedAmount;
+      return {...safe,CalculatedAmount:calc,Matches:calc===safe.AmountPayable};
+    })
   };
 }

@@ -16,7 +16,23 @@
 
 Unit tests cover CRUD parameter mapping, partial PATCH merge, invalid CRUD, literal search, invalid filters, UTC report parameters, invalid dates, SQL error mapping, precision limits and optional text / integer bounds. They inject a database double only in the test process. There is no mock mode or static dataset fallback in production code.
 
-## Not executed in the preparation environment
+## TV3 runtime verification — 2026-12-05 (SQL Server 2022 RTM-CU27 in a disposable Docker container)
+
+| Check | Result |
+|---|---|
+| Original `shared/sql/10_graded_tests/00_build_o3_scratch.sql` | FAIL: `Msg 156 Incorrect syntax near the keyword 'LineNo'` — `LINENO` is a reserved T-SQL keyword; build stops at `OrderItem` (13/22 tables). |
+| Same build with `[LineNo]` quoted (test copy only) | FAIL: O2 verify `51002 O2 safe deletion fixture missing` → the whole seed rolls back. Cause: TV3 seed put `@v15` (DEMO-P03-B) in a cart. |
+| Build with both fixes + new TV3 code | PASS: 22 tables, 253 rows, O2 exact baseline. |
+| `run_o3_tests.sql` (CRUD, queries, both functions, both trigger groups, permissions, baseline) | PASS before and after the TV3 upgrade, and again after the TV3 demo (net-zero). |
+| O1 scratch: smoke (36 assertions), permissions, verify, invariants after TV3 upgrade | PASS (sqlcmd `-I`, i.e. SSMS default QUOTED_IDENTIFIER ON). |
+| `sql/10_tests/01_tv3_purchasing_demo.sql` | PASS 14 negative + 5 positive cases, data restored. |
+| Two concurrent `usp_PlaceOrder` sessions for more than the available stock | PASS: one order, the other `50104 R04 … available 29, requested 30`; no oversell. |
+| Node unit (13) + HTTP contract (1) + O5 frontend client (8) | PASS 22/22. |
+| Live API (`tests/live.test.mjs`) via least-privileged `shopee_app_login` | PASS after fixing the stale product title lookup; `/api/orders` `Matches=true` for every order. App login cannot read recipient columns, cannot UPDATE, cannot run supporting procedures. |
+
+Logs: `Agent workspace/test_logs/tv3_2026-12-05/` (outside the product). Update (same day): the `[LineNo]` quoting was applied to all modules and the shared build files were regenerated with `node shared/tools/build_sql.mjs`, so a normal build now contains the current TV3 code and the `/api/orders` grants (`shared/sql/09_graded/05_permissions.sql`). `sql/12_upgrade/01_apply_tv3_upgrade.sql` is only needed for a database built before this update.
+
+## Not executed in the preparation environment (original O4 record)
 
 - `npm install`, `npm run build` and `npm run test:api`: pending. The environment cannot resolve registry.npmjs.org and does not have React 18, Express, Vite or mssql installed. No generated package-lock or dist is included.
 - Actual browser rendering and manual UI acceptance: pending until the real build is available.

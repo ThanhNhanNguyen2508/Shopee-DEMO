@@ -31,15 +31,15 @@ GO
 CREATE TABLE dbo.ReturnItem (
     ReturnID INT NOT NULL,
     OrderID INT NOT NULL,
-    LineNo INT NOT NULL,
+    [LineNo] INT NOT NULL,
     RequestedQty INT NOT NULL,
     ApprovedQty INT NOT NULL,
-    CONSTRAINT PK_ReturnItem PRIMARY KEY (ReturnID, OrderID, LineNo),
+    CONSTRAINT PK_ReturnItem PRIMARY KEY (ReturnID, OrderID, [LineNo]),
     CONSTRAINT FK_ReturnItem_ReturnID FOREIGN KEY (ReturnID) REFERENCES dbo.ReturnRequest (ReturnID),
-    CONSTRAINT FK_ReturnItem_OrderItem FOREIGN KEY (OrderID,LineNo) REFERENCES dbo.OrderItem (OrderID,LineNo),
+    CONSTRAINT FK_ReturnItem_OrderItem FOREIGN KEY (OrderID,[LineNo]) REFERENCES dbo.OrderItem (OrderID,[LineNo]),
     CONSTRAINT CK_ReturnItem_Qty CHECK (RequestedQty>0 AND ApprovedQty>=0 AND ApprovedQty<=RequestedQty)
 );
 GO
-CREATE INDEX IX_ReturnItem_OriginalLine ON dbo.ReturnItem(OrderID,LineNo) INCLUDE (ApprovedQty);
+CREATE INDEX IX_ReturnItem_OriginalLine ON dbo.ReturnItem(OrderID,[LineNo]) INCLUDE (ApprovedQty);
 CREATE INDEX IX_Review_Product ON dbo.Review(ProductID) INCLUDE (Rating);
 GO

@@ -12,7 +12,9 @@
     EXEC dbo.usp_SetCartItem @BuyerAccountID=@a4, @VariantID=@v10, @Quantity=2, @UpdatedAt=N'2026-10-19T09:00:00';
     EXEC dbo.usp_SetCartItem @BuyerAccountID=@a5, @VariantID=@v13, @Quantity=1, @UpdatedAt=N'2026-10-19T09:00:00';
     EXEC dbo.usp_SetCartItem @BuyerAccountID=@a5, @VariantID=@v14, @Quantity=1, @UpdatedAt=N'2026-10-19T09:00:00';
-    EXEC dbo.usp_SetCartItem @BuyerAccountID=@a6, @VariantID=@v15, @Quantity=1, @UpdatedAt=N'2026-10-19T09:00:00';
+    -- @v16 (DEMO-P04-B, shop 2, out of stock): carts may hold it because a cart never reserves stock (R04).
+    -- Do not use @v15 (DEMO-P03-B): it is the unreferenced SKU reserved for the safe-delete demo (O2 verify / O3 CRUD).
+    EXEC dbo.usp_SetCartItem @BuyerAccountID=@a6, @VariantID=@v16, @Quantity=1, @UpdatedAt=N'2026-10-19T09:00:00';
     DELETE FROM @lines;
     INSERT @lines(VariantID,Quantity) VALUES (@v1,3), (@v2,1);
     EXEC dbo.usp_PlaceOrder @BuyerAccountID=@a1, @ShopID=@shop1, @DeliveryGroupCode=N'DEMO-CHECKOUT-01-S1', @PaymentMode=N'PREPAID_ONLINE', @CreatedAt=N'2026-10-21T09:00:00', @ShippingFee=15000, @Lines=@lines, @OrderID=@o1 OUTPUT, @VoucherID=@voucher1, @AddressID=@addr1;

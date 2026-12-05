@@ -15,7 +15,7 @@ def check():
     for p,h in expected.items():
         e=mig[p]
         assert e['original_sha256']==h, f'Migration map disagrees with baseline manifest: {p}'
-        if e['status']!='PATH_UPDATE_REQUIRED': assert e['expected_sha256']==h, f'Unmodified file must keep its original hash: {p}'
+        if e['status'] not in ('PATH_UPDATE_REQUIRED','CONTENT_UPDATED'): assert e['expected_sha256']==h, f'Unmodified file must keep its original hash: {p}'
         f=ROOT/e['destination']
         assert f.is_file(), f'Missing migrated file: {p} -> '+e['destination']
         assert hashlib.sha256(f.read_bytes()).hexdigest()==e['expected_sha256'], f'Baseline changed: {p}'

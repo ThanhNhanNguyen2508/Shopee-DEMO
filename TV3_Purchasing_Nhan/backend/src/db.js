@@ -27,6 +27,12 @@ export function createDatabase(env=process.env){
     create:async p=>(await execute('usp_InsertProductVariant',[...common(p),['ProductID',I,p.productId]]))[0],
     update:async p=>(await execute('usp_UpdateProductVariant',[...common(p),['VariantID',I,p.variantId]]))[0],
     remove:async p=>(await execute('usp_DeleteProductVariant',[['ShopID',I,p.shopId],['VariantID',I,p.variantId]]))[0],
+    // TV3 Task 2.4.1 demo: cursor function vs set-based view, read-only, no personal snapshot columns.
+    orders:p=>query(`SELECT o.OrderID,o.CreatedAt,o.OrderStatus,o.PaymentMode,f.ItemSubtotal,f.ShippingFeeSnapshot AS ShippingFee,
+      f.ShopVoucherDiscountSnapshot AS Discount,f.AmountPayable,dbo.fn_CalculateOrderAmount(o.OrderID) AS CalculatedAmount
+      FROM dbo.SalesOrder o JOIN dbo.v_OrderFinancials f ON f.OrderID=o.OrderID
+      WHERE o.ShopID=@ShopID AND (@Status IS NULL OR o.OrderStatus=@Status) ORDER BY o.CreatedAt DESC,o.OrderID DESC`,
+      [['ShopID',I,p.shopId],['Status',V,p.status]]),
     report:p=>execute('usp_GetShopSalesReport',[['ShopID',I,p.shopId],['FromDate',T,p.from],['ToDateExclusive',T,p.toExclusive],['MinSuccessfulAmount',D,p.minAmount]]),
     async close(){if(poolPromise){try{await poolPromise;}catch{}if(pool)await pool.close();poolPromise=null;}}
   };

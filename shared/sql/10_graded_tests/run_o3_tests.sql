@@ -396,10 +396,10 @@ IF ISNULL(dbo.fn_CalculateOrderAmount(@OrderID),-1)<>195000 THROW 51399,'Expecte
 IF EXISTS(SELECT 1 FROM dbo.v_OrderFinancials f WHERE ISNULL(dbo.fn_CalculateOrderAmount(f.OrderID),-1)<>f.AmountPayable) THROW 51399,'Order function mismatch.',1;
 IF dbo.fn_CalculateOrderAmount(NULL) IS NOT NULL OR dbo.fn_CalculateOrderAmount(-1) IS NOT NULL OR dbo.fn_CalculateOrderAmount(2147483647) IS NOT NULL THROW 51399,'Invalid order must yield NULL.',1;
 IF ISNULL(dbo.fn_ReturnableQuantity(@Returned,1),-1)<>0 OR ISNULL(dbo.fn_ReturnableQuantity(@Partial,1),-1)<>3 OR ISNULL(dbo.fn_ReturnableQuantity(@OrderID,1),-1)<>2 THROW 51399,'Returnable function fixture mismatch.',1;
-IF EXISTS(SELECT 1 FROM dbo.OrderItem i OUTER APPLY(SELECT COALESCE(SUM(CONVERT(BIGINT,r.ApprovedQty)),0) AS Approved FROM dbo.ReturnItem r WHERE r.OrderID=i.OrderID AND r.LineNo=i.LineNo) a WHERE ISNULL(dbo.fn_ReturnableQuantity(i.OrderID,i.LineNo),-1)<>i.Quantity-a.Approved) THROW 51399,'Returnable function mismatch.',1;
+IF EXISTS(SELECT 1 FROM dbo.OrderItem i OUTER APPLY(SELECT COALESCE(SUM(CONVERT(BIGINT,r.ApprovedQty)),0) AS Approved FROM dbo.ReturnItem r WHERE r.OrderID=i.OrderID AND r.[LineNo]=i.[LineNo]) a WHERE ISNULL(dbo.fn_ReturnableQuantity(i.OrderID,i.[LineNo]),-1)<>i.Quantity-a.Approved) THROW 51399,'Returnable function mismatch.',1;
 IF dbo.fn_ReturnableQuantity(NULL,1) IS NOT NULL OR dbo.fn_ReturnableQuantity(@OrderID,0) IS NOT NULL OR dbo.fn_ReturnableQuantity(@OrderID,2147483647) IS NOT NULL OR dbo.fn_ReturnableQuantity(@OrderID,NULL) IS NOT NULL THROW 51399,'Invalid returnable input must yield NULL.',1;
 SELECT o.DeliveryGroupCode,dbo.fn_CalculateOrderAmount(o.OrderID) AS CursorAmount,f.AmountPayable AS ViewAmount FROM dbo.SalesOrder o JOIN dbo.v_OrderFinancials f ON f.OrderID=o.OrderID ORDER BY o.OrderID;
-SELECT o.DeliveryGroupCode,i.LineNo,i.Quantity,dbo.fn_ReturnableQuantity(i.OrderID,i.LineNo) AS Remaining FROM dbo.OrderItem i JOIN dbo.SalesOrder o ON o.OrderID=i.OrderID ORDER BY i.OrderID,i.LineNo;
+SELECT o.DeliveryGroupCode,i.[LineNo],i.Quantity,dbo.fn_ReturnableQuantity(i.OrderID,i.[LineNo]) AS Remaining FROM dbo.OrderItem i JOIN dbo.SalesOrder o ON o.OrderID=i.OrderID ORDER BY i.OrderID,i.[LineNo];
 SELECT 'PASS: both cursor functions, all 12 orders and 22 lines, invalid inputs' AS Result;
 GO
 
@@ -432,7 +432,7 @@ BEGIN TRY
     SET @R1=CONVERT(INT,SCOPE_IDENTITY());
     INSERT dbo.ReturnRequest(OrderID,Reason,Status,RequestedAt,RefundAmount) VALUES(@Order6,N'O3 test two','APPROVED','2026-11-02',0);
     SET @R2=CONVERT(INT,SCOPE_IDENTITY());
-    INSERT dbo.ReturnItem(ReturnID,OrderID,LineNo,RequestedQty,ApprovedQty) VALUES(@R1,@Order6,1,1,1),(@R2,@Order6,1,1,1);
+    INSERT dbo.ReturnItem(ReturnID,OrderID,[LineNo],RequestedQty,ApprovedQty) VALUES(@R1,@Order6,1,1,1),(@R2,@Order6,1,1,1);
     IF ISNULL(dbo.fn_ReturnableQuantity(@Order6,1),-1)<>0 THROW 51399,'R10 valid multi-row insert mismatch.',1;
     UPDATE dbo.ReturnItem SET ApprovedQty=0 WHERE ReturnID IN (@R1,@R2);
     IF ISNULL(dbo.fn_ReturnableQuantity(@Order6,1),-1)<>2 THROW 51399,'R10 multi-row update mismatch.',1;
@@ -446,7 +446,7 @@ END CATCH;
 -- R10 cumulative update excess
 BEGIN TRY
     BEGIN TRANSACTION; EXEC dbo.usp_AcquireWriteLock;
-    UPDATE dbo.ReturnItem SET RequestedQty=2,ApprovedQty=2 WHERE ReturnID=@Return1 AND OrderID=@Order1 AND LineNo=1;
+    UPDATE dbo.ReturnItem SET RequestedQty=2,ApprovedQty=2 WHERE ReturnID=@Return1 AND OrderID=@Order1 AND [LineNo]=1;
     ROLLBACK TRANSACTION;
     THROW 51399, 'Expected rejection did not occur: R10 cumulative update excess.', 1;
 END TRY
@@ -459,7 +459,7 @@ END CATCH;
 -- R10 cumulative multi-row insert excess
 BEGIN TRY
     BEGIN TRANSACTION; EXEC dbo.usp_AcquireWriteLock;
-    INSERT dbo.ReturnRequest(OrderID,Reason,Status,RequestedAt,RefundAmount) VALUES(@Order6,N'O3 excess one','APPROVED','2026-11-02',0); SET @R1=CONVERT(INT,SCOPE_IDENTITY()); INSERT dbo.ReturnRequest(OrderID,Reason,Status,RequestedAt,RefundAmount) VALUES(@Order6,N'O3 excess two','APPROVED','2026-11-02',0); SET @R2=CONVERT(INT,SCOPE_IDENTITY()); INSERT dbo.ReturnItem(ReturnID,OrderID,LineNo,RequestedQty,ApprovedQty) VALUES(@R1,@Order6,1,2,2),(@R2,@Order6,1,2,2);
+    INSERT dbo.ReturnRequest(OrderID,Reason,Status,RequestedAt,RefundAmount) VALUES(@Order6,N'O3 excess one','APPROVED','2026-11-02',0); SET @R1=CONVERT(INT,SCOPE_IDENTITY()); INSERT dbo.ReturnRequest(OrderID,Reason,Status,RequestedAt,RefundAmount) VALUES(@Order6,N'O3 excess two','APPROVED','2026-11-02',0); SET @R2=CONVERT(INT,SCOPE_IDENTITY()); INSERT dbo.ReturnItem(ReturnID,OrderID,[LineNo],RequestedQty,ApprovedQty) VALUES(@R1,@Order6,1,2,2),(@R2,@Order6,1,2,2);
     ROLLBACK TRANSACTION;
     THROW 51399, 'Expected rejection did not occur: R10 cumulative multi-row insert excess.', 1;
 END TRY
@@ -472,7 +472,7 @@ END CATCH;
 -- R12 wrong original order
 BEGIN TRY
     BEGIN TRANSACTION; EXEC dbo.usp_AcquireWriteLock;
-    INSERT dbo.ReturnItem(ReturnID,OrderID,LineNo,RequestedQty,ApprovedQty) VALUES(@Return1,@Order2,1,1,0);
+    INSERT dbo.ReturnItem(ReturnID,OrderID,[LineNo],RequestedQty,ApprovedQty) VALUES(@Return1,@Order2,1,1,0);
     ROLLBACK TRANSACTION;
     THROW 51399, 'Expected rejection did not occur: R12 wrong original order.', 1;
 END TRY
@@ -684,12 +684,12 @@ IF (SELECT COUNT(*) FROM dbo.Shipment WHERE CurrentStatus='DELIVERED')<>6 OR (SE
 IF NOT EXISTS (SELECT 1 FROM dbo.SalesOrder o JOIN dbo.OrderItem i ON i.OrderID=o.OrderID JOIN dbo.ProductVariant v ON v.VariantID=i.VariantID JOIN dbo.Product p ON p.ProductID=v.ProductID JOIN dbo.Address a ON a.AccountID=o.BuyerAccountID AND a.IsDefault=1 WHERE o.DeliveryGroupCode='DEMO-CHECKOUT-01-S1' AND v.SKU='DEMO-P01-A' AND i.UnitPriceSnapshot=100000 AND v.Price=115000 AND i.ProductNameSnapshot='Cotton T-Shirt' AND p.Title='Cotton T-Shirt - Updated' AND o.StreetSnapshot='1 Demo Street' AND a.StreetDetail='99 Demo New Street') THROW 51002, 'O2 historical snapshots not retained.', 1;
 IF (SELECT COUNT(*) FROM dbo.BuyerProfile b JOIN dbo.SellerProfile s ON s.AccountID=b.AccountID)<>2 OR (SELECT COUNT(*) FROM dbo.Account a WHERE IsAdmin=1 AND NOT EXISTS(SELECT 1 FROM dbo.BuyerProfile b WHERE b.AccountID=a.AccountID) AND NOT EXISTS(SELECT 1 FROM dbo.SellerProfile s WHERE s.AccountID=a.AccountID))<>1 THROW 51002, 'O2 profile specialization mismatch.', 1;
 IF NOT EXISTS(SELECT 1 FROM dbo.ProductVariant v WHERE v.SKU='DEMO-P03-B' AND v.ReservedStock=0 AND NOT EXISTS(SELECT 1 FROM dbo.OrderItem i WHERE i.VariantID=v.VariantID) AND NOT EXISTS(SELECT 1 FROM dbo.CartItem c WHERE c.VariantID=v.VariantID) AND EXISTS(SELECT 1 FROM dbo.ProductVariant x WHERE x.ProductID=v.ProductID AND x.VariantID<>v.VariantID)) THROW 51002, 'O2 safe deletion fixture missing.', 1;
-IF NOT EXISTS (SELECT 1 FROM dbo.SalesOrder o JOIN dbo.OrderItem i ON i.OrderID=o.OrderID WHERE o.DeliveryGroupCode='DEMO-CHECKOUT-01-S1' AND i.LineNo=1 AND i.Quantity=3 AND (SELECT SUM(r.ApprovedQty) FROM dbo.ReturnItem r WHERE r.OrderID=i.OrderID AND r.LineNo=i.LineNo)=3 AND (SELECT COUNT(*) FROM dbo.ReturnItem r WHERE r.OrderID=i.OrderID AND r.LineNo=i.LineNo AND r.ApprovedQty>0)=2) THROW 51002, 'O2 partial return fixture missing.', 1;
+IF NOT EXISTS (SELECT 1 FROM dbo.SalesOrder o JOIN dbo.OrderItem i ON i.OrderID=o.OrderID WHERE o.DeliveryGroupCode='DEMO-CHECKOUT-01-S1' AND i.[LineNo]=1 AND i.Quantity=3 AND (SELECT SUM(r.ApprovedQty) FROM dbo.ReturnItem r WHERE r.OrderID=i.OrderID AND r.[LineNo]=i.[LineNo])=3 AND (SELECT COUNT(*) FROM dbo.ReturnItem r WHERE r.OrderID=i.OrderID AND r.[LineNo]=i.[LineNo] AND r.ApprovedQty>0)=2) THROW 51002, 'O2 partial return fixture missing.', 1;
 IF (SELECT COUNT(*) FROM dbo.ReturnRequest WHERE Status='APPROVED')<>2 OR (SELECT COUNT(*) FROM dbo.ReturnRequest WHERE Status='COMPLETED')<>1 OR (SELECT COUNT(*) FROM dbo.ReturnRequest WHERE Status='REJECTED')<>1 OR (SELECT COUNT(*) FROM dbo.ReturnRequest WHERE Status='REQUESTED')<>1 THROW 51002, 'O2 return status mismatch.', 1;
 IF NOT EXISTS(SELECT 1 FROM dbo.Product p JOIN dbo.v_ProductRating r ON r.ProductID=p.ProductID WHERE p.Title='Cotton T-Shirt - Updated' AND r.AverageRating=4.0000) OR NOT EXISTS(SELECT 1 FROM dbo.v_ProductRating WHERE AverageRating IS NULL) THROW 51002, 'O2 rating fixture mismatch.', 1;
 IF (SELECT COUNT(*) FROM dbo.BuyerProfile WHERE BuyingStatus='SUSPENDED')<>1 OR (SELECT COUNT(*) FROM dbo.Account WHERE AccountStatus='SUSPENDED')<>1 THROW 51002, 'O2 suspended account/profile fixture mismatch.', 1;
 IF (SELECT COUNT(*) FROM dbo.ShopVoucher WHERE EndAt<='2026-11-02T00:00:00')<>1 OR EXISTS(SELECT 1 FROM dbo.ShopVoucher v OUTER APPLY (SELECT COUNT(*) AS UsedCount FROM dbo.SalesOrder o WHERE o.VoucherID=v.VoucherID AND o.OrderStatus NOT IN ('CANCELLED','EXPIRED')) x WHERE x.UsedCount<>CASE WHEN v.Code='DEMO-EXPIRED' THEN 0 ELSE 2 END) THROW 51002, 'O2 voucher usage mismatch.', 1;
-DECLARE @o2Returns TABLE(GroupCode NVARCHAR(80), Status VARCHAR(16), Refund DECIMAL(19,0), LineNo INT, Requested INT, Approved INT);
+DECLARE @o2Returns TABLE(GroupCode NVARCHAR(80), Status VARCHAR(16), Refund DECIMAL(19,0), [LineNo] INT, Requested INT, Approved INT);
 INSERT @o2Returns VALUES
 (N'DEMO-CHECKOUT-01-S1',N'COMPLETED',175000,1,1,1),
 (N'DEMO-CHECKOUT-01-S1',N'COMPLETED',175000,2,1,1),
@@ -698,7 +698,7 @@ INSERT @o2Returns VALUES
 (N'DEMO-CHECKOUT-01-S2',N'REJECTED',0,2,1,0),
 (N'DEMO-ORDER-03',N'REQUESTED',0,1,1,0),
 (N'DEMO-ORDER-04',N'APPROVED',45000,1,1,1);
-IF EXISTS(SELECT * FROM @o2Returns EXCEPT SELECT o.DeliveryGroupCode,r.Status,r.RefundAmount,i.LineNo,i.RequestedQty,i.ApprovedQty FROM dbo.ReturnRequest r JOIN dbo.SalesOrder o ON o.OrderID=r.OrderID JOIN dbo.ReturnItem i ON i.ReturnID=r.ReturnID) THROW 51002, 'O2 return detail mismatch.', 1;
+IF EXISTS(SELECT * FROM @o2Returns EXCEPT SELECT o.DeliveryGroupCode,r.Status,r.RefundAmount,i.[LineNo],i.RequestedQty,i.ApprovedQty FROM dbo.ReturnRequest r JOIN dbo.SalesOrder o ON o.OrderID=r.OrderID JOIN dbo.ReturnItem i ON i.ReturnID=r.ReturnID) THROW 51002, 'O2 return detail mismatch.', 1;
 -- Run after O1, O2 or O3. Change USE to ShopeeDB_O1_Test to audit scratch data.
 SET NOCOUNT ON;
 DECLARE @issues TABLE(RuleName VARCHAR(30), EntityID INT, Details NVARCHAR(200));
@@ -723,7 +723,7 @@ INSERT @issues SELECT 'R08',s.ShipmentID,N'Shipment cache/milestones do not matc
 INSERT @issues SELECT 'R08',x.ShipmentID,N'Event chronology decreases' FROM (SELECT ShipmentID,EventTime,LAG(EventTime) OVER(PARTITION BY ShipmentID ORDER BY EventNo) AS PrevTime FROM dbo.ShipmentEvent) x WHERE x.EventTime<x.PrevTime;
 INSERT @issues SELECT 'R08',o.OrderID,N'Order status conflicts with shipment milestone' FROM dbo.SalesOrder o LEFT JOIN dbo.Shipment s ON s.OrderID=o.OrderID WHERE (o.OrderStatus='SHIPPED' AND (s.CollectedAt IS NULL OR s.DeliveredAt IS NOT NULL)) OR (o.OrderStatus='DELIVERED' AND s.DeliveredAt IS NULL) OR (o.OrderStatus NOT IN ('SHIPPED','DELIVERED') AND s.CollectedAt IS NOT NULL);
 INSERT @issues SELECT 'R09',r.ReviewID,N'Review is not eligible' FROM dbo.Review r JOIN dbo.SalesOrder o ON o.OrderID=r.OrderID LEFT JOIN dbo.Shipment s ON s.OrderID=o.OrderID WHERE r.BuyerAccountID<>o.BuyerAccountID OR s.DeliveredAt IS NULL OR s.DeliveredAt>r.CreatedAt OR NOT EXISTS(SELECT 1 FROM dbo.OrderItem i JOIN dbo.ProductVariant v ON v.VariantID=i.VariantID WHERE i.OrderID=o.OrderID AND v.ProductID=r.ProductID);
-INSERT @issues SELECT 'R10',oi.OrderID,N'Approved return quantity exceeds purchased quantity' FROM dbo.OrderItem oi JOIN dbo.ReturnItem r ON r.OrderID=oi.OrderID AND r.LineNo=oi.LineNo GROUP BY oi.OrderID,oi.LineNo,oi.Quantity HAVING SUM(CONVERT(BIGINT,r.ApprovedQty))>oi.Quantity;
+INSERT @issues SELECT 'R10',oi.OrderID,N'Approved return quantity exceeds purchased quantity' FROM dbo.OrderItem oi JOIN dbo.ReturnItem r ON r.OrderID=oi.OrderID AND r.[LineNo]=oi.[LineNo] GROUP BY oi.OrderID,oi.[LineNo],oi.Quantity HAVING SUM(CONVERT(BIGINT,r.ApprovedQty))>oi.Quantity;
 INSERT @issues SELECT 'R11',v.VoucherID,N'Voucher usage exceeds limit' FROM dbo.ShopVoucher v JOIN dbo.SalesOrder o ON o.VoucherID=v.VoucherID AND o.OrderStatus IN ('CREATED','CONFIRMED','PROCESSING','SHIPPED','DELIVERED') GROUP BY v.VoucherID,v.UsageLimit HAVING COUNT_BIG(*)>v.UsageLimit;
 INSERT @issues SELECT 'R11',o.OrderID,N'Voucher belongs to another shop' FROM dbo.SalesOrder o JOIN dbo.ShopVoucher v ON v.VoucherID=o.VoucherID WHERE o.ShopID<>v.ShopID;
 INSERT @issues SELECT 'R12',r.ReturnID,N'Return request has no lines or wrong original order' FROM dbo.ReturnRequest r WHERE NOT EXISTS(SELECT 1 FROM dbo.ReturnItem i WHERE i.ReturnID=r.ReturnID) OR EXISTS(SELECT 1 FROM dbo.ReturnItem i WHERE i.ReturnID=r.ReturnID AND i.OrderID<>r.OrderID);

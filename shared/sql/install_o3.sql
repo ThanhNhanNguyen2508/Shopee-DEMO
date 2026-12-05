@@ -224,7 +224,7 @@ BEGIN
     IF @Fee IS NULL OR @Discount IS NULL OR @Fee<0 OR @Discount<0 OR (@VoucherID IS NULL AND @Discount<>0) RETURN NULL;
     DECLARE @Qty INT,@Unit DECIMAL(19,0),@Subtotal DECIMAL(38,0)=0,@Line DECIMAL(38,0),@Valid BIT=1,@Seen BIT=0;
     DECLARE lines CURSOR LOCAL FORWARD_ONLY READ_ONLY FOR
-        SELECT Quantity,UnitPriceSnapshot FROM dbo.OrderItem WHERE OrderID=@OrderID ORDER BY LineNo;
+        SELECT Quantity,UnitPriceSnapshot FROM dbo.OrderItem WHERE OrderID=@OrderID ORDER BY [LineNo];
     OPEN lines;
     FETCH NEXT FROM lines INTO @Qty,@Unit;
     WHILE @@FETCH_STATUS=0
@@ -255,11 +255,11 @@ AS
 BEGIN
     IF @OrderID IS NULL OR @LineNo IS NULL OR @OrderID<=0 OR @LineNo<=0 RETURN NULL;
     DECLARE @Purchased INT;
-    SELECT @Purchased=Quantity FROM dbo.OrderItem WHERE OrderID=@OrderID AND LineNo=@LineNo;
+    SELECT @Purchased=Quantity FROM dbo.OrderItem WHERE OrderID=@OrderID AND [LineNo]=@LineNo;
     IF @Purchased IS NULL OR @Purchased<=0 RETURN NULL;
     DECLARE @Approved INT,@Requested INT,@Total BIGINT=0,@Valid BIT=1;
     DECLARE returns_cursor CURSOR LOCAL FORWARD_ONLY READ_ONLY FOR
-        SELECT ApprovedQty,RequestedQty FROM dbo.ReturnItem WHERE OrderID=@OrderID AND LineNo=@LineNo ORDER BY ReturnID;
+        SELECT ApprovedQty,RequestedQty FROM dbo.ReturnItem WHERE OrderID=@OrderID AND [LineNo]=@LineNo ORDER BY ReturnID;
     OPEN returns_cursor;
     FETCH NEXT FROM returns_cursor INTO @Approved,@Requested;
     WHILE @@FETCH_STATUS=0
@@ -281,12 +281,16 @@ END;
 GO
 
 -- ===== 05_permissions.sql =====
--- App can call only graded procedures; no table DML, no supporting write routines.
+-- App can call only graded routines (plus TV3's read-only order overview); no table DML, no supporting write routines.
 GRANT EXECUTE ON dbo.usp_InsertProductVariant TO shopee_app;
 GRANT EXECUTE ON dbo.usp_UpdateProductVariant TO shopee_app;
 GRANT EXECUTE ON dbo.usp_DeleteProductVariant TO shopee_app;
 GRANT EXECUTE ON dbo.usp_SearchProductVariants TO shopee_app;
 GRANT EXECUTE ON dbo.usp_GetShopSalesReport TO shopee_app;
+-- TV3 order overview (GET /api/orders): read-only, column-level, no recipient/address snapshot columns.
+GRANT SELECT ON dbo.SalesOrder (OrderID, ShopID, CreatedAt, OrderStatus, PaymentMode) TO shopee_app;
+GRANT SELECT ON dbo.v_OrderFinancials TO shopee_app;
+GRANT EXECUTE ON OBJECT::dbo.fn_CalculateOrderAmount TO shopee_app;
 GRANT EXECUTE ON dbo.usp_InsertProductVariant TO shopee_writer;
 GRANT EXECUTE ON dbo.usp_UpdateProductVariant TO shopee_writer;
 GRANT EXECUTE ON dbo.usp_DeleteProductVariant TO shopee_writer;

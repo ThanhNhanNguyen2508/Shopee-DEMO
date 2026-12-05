@@ -44,7 +44,7 @@ IF (SELECT COUNT(*) FROM dbo.PaymentAttempt WHERE GatewayRef IN ('{tag}-A','{tag
     elif kind=='RETURN':
         group='DEMO-ORDER-05' if rollback else 'DEMO-ORDER-06'
         setup+=f"""SELECT @order=OrderID,@buyer=BuyerAccountID,@shop=ShopID FROM dbo.SalesOrder WHERE DeliveryGroupCode='{group}';
-IF NOT EXISTS(SELECT 1 FROM dbo.OrderItem WHERE OrderID=@order AND LineNo=1 AND Quantity=2) OR EXISTS(SELECT 1 FROM dbo.ReturnItem WHERE OrderID=@order AND LineNo=1 AND ApprovedQty>0) THROW 51426,'Return fixture not unused.',1;
+IF NOT EXISTS(SELECT 1 FROM dbo.OrderItem WHERE OrderID=@order AND [LineNo]=1 AND Quantity=2) OR EXISTS(SELECT 1 FROM dbo.ReturnItem WHERE OrderID=@order AND [LineNo]=1 AND ApprovedQty>0) THROW 51426,'Return fixture not unused.',1;
 DECLARE @rLines dbo.ReturnLineInput; INSERT @rLines VALUES(1,2);
 EXEC dbo.usp_CreateReturnRequest @buyer,@order,N'{tag}-A','2026-11-03',@rLines,@ret OUTPUT;
 EXEC dbo.usp_CreateReturnRequest @buyer,@order,N'{tag}-B','2026-11-03',@rLines,@ret OUTPUT;

@@ -23,10 +23,10 @@ Open `shared/sql/build_o1_o2_o3.sql` in SSMS with SQLCMD Mode enabled. It builds
 CLI example, from the extracted package folder (adjust instance and authentication):
 
 ```powershell
-sqlcmd -S localhost -E -b -i shared/sql/install_o3.sql
-sqlcmd -S localhost -E -b -i shared/sql/verify_o3.sql
-sqlcmd -S localhost -E -b -i shared/sql/10_graded_tests/00_build_o3_scratch.sql
-sqlcmd -S localhost -E -b -i shared/sql/10_graded_tests/run_o3_tests.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/install_o3.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/verify_o3.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/10_graded_tests/00_build_o3_scratch.sql
+sqlcmd -S localhost -E -b -I -i shared/sql/10_graded_tests/run_o3_tests.sql
 ```
 
 The installer is repeatable via CREATE OR ALTER and repeated grants. It is not a single atomic deployment transaction; if a batch fails, correct the reported issue and rerun the installer. SQLCMD Mode/`-b` is required for the intended fail-fast behavior. Do not continue after an unexpected build error.

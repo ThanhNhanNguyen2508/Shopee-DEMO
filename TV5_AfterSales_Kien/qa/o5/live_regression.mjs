@@ -7,7 +7,7 @@ test('O5 live real SQL: nine routes, CRUD, SQL errors, filters and exact aggrega
  const health=await call('/health');assert.equal(health.database,expected);assert.equal(health.shops,6);
  const shops=await call('/shops'), cats=await call('/categories');assert.equal(shops.length,6);assert.equal(cats.length,8);
  const shop=shops.find(x=>x.ShopName==='Demo Cotton Studio');assert.ok(shop);const shopId=shop.ShopID;
- const products=await call('/products?shopId='+shopId);const product=products.find(p=>p.Title==='Cotton T-Shirt');assert.ok(product);
+ const products=await call('/products?shopId='+shopId);const product=products.find(p=>p.Title.startsWith('Cotton T-Shirt'));assert.ok(product);
  const list=async(q='')=>call('/variants?shopId='+shopId+q);const before=await list();assert.equal(before.length,4);
  assert.equal((await list('&keyword=Cotton')).length,2);assert.equal((await list('&keyword=%25')).length,0);
  const exact=await list('&keyword=Cotton&minPrice=115000&maxPrice=115000');assert.equal(exact.length,1);assert.equal(exact[0].SKU,'DEMO-P01-A');

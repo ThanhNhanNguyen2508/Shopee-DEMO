@@ -1,0 +1,152 @@
+{
+  "run_id": "20261205_103237_fd7f1c",
+  "mode": "full",
+  "updated_utc": "2026-12-05T10:38:08.312409+00:00",
+  "baseline_manifest_sha256": "08615dd04ddaf6dba3cb0580735ad875315857e43f900fe4a29c8592226003f7",
+  "scratch_databases": {
+    "Rules": "ShopeeDB_O5_20261205_103237_fd7f1c_Rules",
+    "App": "ShopeeDB_O5_20261205_103237_fd7f1c_App",
+    "Race": "ShopeeDB_O5_20261205_103237_fd7f1c_Race"
+  },
+  "summary": {
+    "PASS": 20,
+    "FAIL": 2,
+    "BLOCKED": 0,
+    "NOT_RUN": 0
+  },
+  "acceptance": "NOT_FULLY_ACCEPTED",
+  "results": [
+    {
+      "name": "Baseline and reference audit",
+      "status": "PASS",
+      "detail": "static_checks.log",
+      "utc": "2026-12-05T10:32:39.167236+00:00"
+    },
+    {
+      "name": "Node unit tests",
+      "status": "PASS",
+      "detail": "unit.log",
+      "utc": "2026-12-05T10:32:40.348214+00:00"
+    },
+    {
+      "name": "Frontend client unit tests",
+      "status": "PASS",
+      "detail": "frontend_unit.log",
+      "utc": "2026-12-05T10:32:41.313702+00:00"
+    },
+    {
+      "name": "Source syntax",
+      "status": "PASS",
+      "detail": "13 JS/MJS syntax checks and four JSON manifests; JSX build is a separate stage.",
+      "utc": "2026-12-05T10:32:43.071140+00:00"
+    },
+    {
+      "name": "HTTP contract test",
+      "status": "PASS",
+      "detail": "http_contract.log",
+      "utc": "2026-12-05T10:32:44.027463+00:00"
+    },
+    {
+      "name": "Vite production build",
+      "status": "PASS",
+      "detail": "vite_build.log",
+      "utc": "2026-12-05T10:32:47.958342+00:00"
+    },
+    {
+      "name": "SQL rule regression",
+      "status": "PASS",
+      "detail": "rules_build/smoke/permissions/verify logs; R01\u2013R17 operation tests.",
+      "utc": "2026-12-05T10:34:23.449572+00:00"
+    },
+    {
+      "name": "SQL graded regression",
+      "status": "PASS",
+      "detail": "graded_regression.log; 6 inherited suites, 22 matching table hashes, catalogue/DBCC.",
+      "utc": "2026-12-05T10:35:16.311446+00:00"
+    },
+    {
+      "name": "O5-SKU-CM",
+      "status": "PASS",
+      "detail": "Independent sqlcmd sessions; overlap confirmed; final state verified.",
+      "utc": "2026-12-05T10:35:51.169132+00:00"
+    },
+    {
+      "name": "O5-SKU-RB",
+      "status": "PASS",
+      "detail": "Independent sqlcmd sessions; overlap confirmed; final state verified.",
+      "utc": "2026-12-05T10:36:07.002267+00:00"
+    },
+    {
+      "name": "O5-STOCK-CM",
+      "status": "PASS",
+      "detail": "Independent sqlcmd sessions; overlap confirmed; final state verified.",
+      "utc": "2026-12-05T10:36:19.475895+00:00"
+    },
+    {
+      "name": "O5-STOCK-RB",
+      "status": "PASS",
+      "detail": "Independent sqlcmd sessions; overlap confirmed; final state verified.",
+      "utc": "2026-12-05T10:36:28.811887+00:00"
+    },
+    {
+      "name": "O5-VOUCHER-CM",
+      "status": "PASS",
+      "detail": "Independent sqlcmd sessions; overlap confirmed; final state verified.",
+      "utc": "2026-12-05T10:36:38.893942+00:00"
+    },
+    {
+      "name": "O5-VOUCHER-RB",
+      "status": "PASS",
+      "detail": "Independent sqlcmd sessions; overlap confirmed; final state verified.",
+      "utc": "2026-12-05T10:36:49.332207+00:00"
+    },
+    {
+      "name": "O5-PAYMENT-CM",
+      "status": "PASS",
+      "detail": "Independent sqlcmd sessions; overlap confirmed; final state verified.",
+      "utc": "2026-12-05T10:37:02.550737+00:00"
+    },
+    {
+      "name": "O5-PAYMENT-RB",
+      "status": "FAIL",
+      "detail": "exit 16; see O5-PAYMENT-RB_B.log",
+      "utc": "2026-12-05T10:37:29.876477+00:00"
+    },
+    {
+      "name": "O5-RETURN-CM",
+      "status": "PASS",
+      "detail": "Independent sqlcmd sessions; overlap confirmed; final state verified.",
+      "utc": "2026-12-05T10:37:48.088741+00:00"
+    },
+    {
+      "name": "O5-RETURN-RB",
+      "status": "PASS",
+      "detail": "Independent sqlcmd sessions; overlap confirmed; final state verified.",
+      "utc": "2026-12-05T10:37:55.477010+00:00"
+    },
+    {
+      "name": "Two-session business races",
+      "status": "FAIL",
+      "detail": "One or more races failed; see individual stages.",
+      "utc": "2026-12-05T10:37:56.157623+00:00"
+    },
+    {
+      "name": "Real HTTP to SQL Server",
+      "status": "PASS",
+      "detail": "live_api.log",
+      "utc": "2026-12-05T10:38:00.908064+00:00"
+    },
+    {
+      "name": "Real Chromium browser E2E",
+      "status": "PASS",
+      "detail": "browser_e2e.log and screenshots/",
+      "utc": "2026-12-05T10:38:07.058673+00:00"
+    },
+    {
+      "name": "Application integration and data restoration",
+      "status": "PASS",
+      "detail": "Full before/after table contents identical; exact O2 verification repeated.",
+      "utc": "2026-12-05T10:38:08.312363+00:00"
+    }
+  ]
+}

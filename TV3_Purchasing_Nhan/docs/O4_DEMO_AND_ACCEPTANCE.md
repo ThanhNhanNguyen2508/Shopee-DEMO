@@ -15,6 +15,7 @@ Use the seeded scratch database for write rehearsals. Do not delete or update an
 | 3.3 Report | Choose Demo Cotton Studio; dates 2026-10-01 to 2026-12-01, min 0 | Actual result groups from usp_GetShopSalesReport; chart and total of groups agree with table. |
 | 3.3 HAVING | Raise min amount to 900000000000 | No matching sales. Lower back to 0. |
 | 3.3 Date validation | Set start date later than end date | Clear validation message; no query until corrected. |
+| TV3 2.4.1 via app | Open `/api/orders?shopId=<Demo Cotton Studio>` (optionally `&status=DELIVERED`) | Each row shows `AmountPayable` (view) and `CalculatedAmount` (cursor function) with `Matches: true`; DEMO-ORDER-06 = 195000. |
 | Integration | Stop the database or temporarily use wrong connection settings on a test environment | Error displayed, no fake records. Restore SQL Server and reconnect. |
 
 Use browser DevTools Network to verify route parameters and HTTP status. Use SSMS to independently verify the actual rows with the graded procedures, e.g.:

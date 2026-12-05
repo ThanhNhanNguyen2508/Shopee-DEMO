@@ -11,7 +11,7 @@
 
 - [ ] Confirm the instructor's required submission format, file naming and presentation time; the supplied rubric does not specify a mandatory ZIP/PDF/PPTX format.
 - [ ] Review all 22 tables, R01–R17, five graded procedures, two main triggers and two cursor functions.
-- [ ] Confirm actual local SQL, concurrency, integration and browser outcomes; attach evidence and update report/slide evidence status where justified.
+- [x] Confirm actual local SQL, concurrency, integration and browser outcomes; attach evidence and update report/slide evidence status where justified. (2026-12-05, `evidence_2026-12-05/`; repeat on each presenting machine after building.)
 - [ ] Complete actual contribution records for each member and review the course policy for AI-assisted work.
 - [ ] Rehearse CRUD and analytics on an isolated scratch database; show `/api/health` and actual SQL results.
 - [ ] Ensure the submitted report and slides agree with the actual source and evidence.

@@ -17,10 +17,10 @@ BEGIN
     SET NOCOUNT ON;
 IF EXISTS (SELECT 1 FROM inserted i JOIN dbo.ReturnRequest r ON r.ReturnID=i.ReturnID WHERE r.OrderID<>i.OrderID)
         THROW 50112, 'R12: Return line must belong to the request order.', 1;
-    IF EXISTS (SELECT 1 FROM (SELECT OrderID,LineNo FROM inserted UNION SELECT OrderID,LineNo FROM deleted) a
-        JOIN dbo.OrderItem oi ON oi.OrderID=a.OrderID AND oi.LineNo=a.LineNo
-        JOIN dbo.ReturnItem ri ON ri.OrderID=a.OrderID AND ri.LineNo=a.LineNo
-        GROUP BY oi.OrderID,oi.LineNo,oi.Quantity HAVING SUM(CONVERT(BIGINT,ri.ApprovedQty))>oi.Quantity)
+    IF EXISTS (SELECT 1 FROM (SELECT OrderID,[LineNo] FROM inserted UNION SELECT OrderID,[LineNo] FROM deleted) a
+        JOIN dbo.OrderItem oi ON oi.OrderID=a.OrderID AND oi.[LineNo]=a.[LineNo]
+        JOIN dbo.ReturnItem ri ON ri.OrderID=a.OrderID AND ri.[LineNo]=a.[LineNo]
+        GROUP BY oi.OrderID,oi.[LineNo],oi.Quantity HAVING SUM(CONVERT(BIGINT,ri.ApprovedQty))>oi.Quantity)
         THROW 50110, 'R10: Cumulative approved returns exceed the purchased quantity.', 1;
 END;
 GO

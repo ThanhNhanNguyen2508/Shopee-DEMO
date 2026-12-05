@@ -26,7 +26,7 @@ BEGIN TRY
     SET @R1=CONVERT(INT,SCOPE_IDENTITY());
     INSERT dbo.ReturnRequest(OrderID,Reason,Status,RequestedAt,RefundAmount) VALUES(@Order6,N'O3 test two','APPROVED','2026-11-02',0);
     SET @R2=CONVERT(INT,SCOPE_IDENTITY());
-    INSERT dbo.ReturnItem(ReturnID,OrderID,LineNo,RequestedQty,ApprovedQty) VALUES(@R1,@Order6,1,1,1),(@R2,@Order6,1,1,1);
+    INSERT dbo.ReturnItem(ReturnID,OrderID,[LineNo],RequestedQty,ApprovedQty) VALUES(@R1,@Order6,1,1,1),(@R2,@Order6,1,1,1);
     IF ISNULL(dbo.fn_ReturnableQuantity(@Order6,1),-1)<>0 THROW 51399,'R10 valid multi-row insert mismatch.',1;
     UPDATE dbo.ReturnItem SET ApprovedQty=0 WHERE ReturnID IN (@R1,@R2);
     IF ISNULL(dbo.fn_ReturnableQuantity(@Order6,1),-1)<>2 THROW 51399,'R10 multi-row update mismatch.',1;
@@ -40,7 +40,7 @@ END CATCH;
 -- R10 cumulative update excess
 BEGIN TRY
     BEGIN TRANSACTION; EXEC dbo.usp_AcquireWriteLock;
-    UPDATE dbo.ReturnItem SET RequestedQty=2,ApprovedQty=2 WHERE ReturnID=@Return1 AND OrderID=@Order1 AND LineNo=1;
+    UPDATE dbo.ReturnItem SET RequestedQty=2,ApprovedQty=2 WHERE ReturnID=@Return1 AND OrderID=@Order1 AND [LineNo]=1;
     ROLLBACK TRANSACTION;
     THROW 51399, 'Expected rejection did not occur: R10 cumulative update excess.', 1;
 END TRY
@@ -53,7 +53,7 @@ END CATCH;
 -- R10 cumulative multi-row insert excess
 BEGIN TRY
     BEGIN TRANSACTION; EXEC dbo.usp_AcquireWriteLock;
-    INSERT dbo.ReturnRequest(OrderID,Reason,Status,RequestedAt,RefundAmount) VALUES(@Order6,N'O3 excess one','APPROVED','2026-11-02',0); SET @R1=CONVERT(INT,SCOPE_IDENTITY()); INSERT dbo.ReturnRequest(OrderID,Reason,Status,RequestedAt,RefundAmount) VALUES(@Order6,N'O3 excess two','APPROVED','2026-11-02',0); SET @R2=CONVERT(INT,SCOPE_IDENTITY()); INSERT dbo.ReturnItem(ReturnID,OrderID,LineNo,RequestedQty,ApprovedQty) VALUES(@R1,@Order6,1,2,2),(@R2,@Order6,1,2,2);
+    INSERT dbo.ReturnRequest(OrderID,Reason,Status,RequestedAt,RefundAmount) VALUES(@Order6,N'O3 excess one','APPROVED','2026-11-02',0); SET @R1=CONVERT(INT,SCOPE_IDENTITY()); INSERT dbo.ReturnRequest(OrderID,Reason,Status,RequestedAt,RefundAmount) VALUES(@Order6,N'O3 excess two','APPROVED','2026-11-02',0); SET @R2=CONVERT(INT,SCOPE_IDENTITY()); INSERT dbo.ReturnItem(ReturnID,OrderID,[LineNo],RequestedQty,ApprovedQty) VALUES(@R1,@Order6,1,2,2),(@R2,@Order6,1,2,2);
     ROLLBACK TRANSACTION;
     THROW 51399, 'Expected rejection did not occur: R10 cumulative multi-row insert excess.', 1;
 END TRY
@@ -66,7 +66,7 @@ END CATCH;
 -- R12 wrong original order
 BEGIN TRY
     BEGIN TRANSACTION; EXEC dbo.usp_AcquireWriteLock;
-    INSERT dbo.ReturnItem(ReturnID,OrderID,LineNo,RequestedQty,ApprovedQty) VALUES(@Return1,@Order2,1,1,0);
+    INSERT dbo.ReturnItem(ReturnID,OrderID,[LineNo],RequestedQty,ApprovedQty) VALUES(@Return1,@Order2,1,1,0);
     ROLLBACK TRANSACTION;
     THROW 51399, 'Expected rejection did not occur: R12 wrong original order.', 1;
 END TRY
